@@ -84,7 +84,9 @@ def _fetch_api(company: dict) -> list[dict]:
                 url=str(job.get("applyUrl") or job.get("jobUrl") or ""),
                 location=location,
                 team=str(job.get("team") or job.get("department") or "").strip(),
-                posted_at=job.get("publishedAt") or job.get("updatedAt"),
+                # `updatedAt` is an edit/repost signal, not the original
+                # publication time. Missing publication dates stay missing.
+                posted_at=job.get("publishedAt"),
                 description=str(description or ""),
                 salary_context=_compensation(job),
             )

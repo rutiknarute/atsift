@@ -29,8 +29,9 @@ repo (`Make the chosen time window drive the results, not just the scan`,
 `Apply the date-only window rule to the packaged snapshot too`). Don't scan a
 fixed horizon and filter afterward; the two must agree, snapshot included.
 
-The old build capped the horizon at 72 hours. Freshness is the point: a
-week-old new-grad posting is usually already flooded.
+The horizon is capped at 168 hours (7 days); it was 96 hours (4 days) before.
+Freshness is still the point: a week-old new-grad posting is usually already
+flooded, so shorter windows remain the default.
 
 ## What gets returned
 

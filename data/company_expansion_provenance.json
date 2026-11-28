@@ -1,0 +1,60 @@
+{
+  "repository": "https://github.com/kalil0321/ats-scrapers",
+  "commit": "6b44a1badc9bfbf5cf176f75265cc5729e520e99",
+  "license": "MIT",
+  "imported_at": "2026-09-09T00:54:55.238812+00:00",
+  "additional_companies": 29016,
+  "by_ats": {
+    "ashby": 293,
+    "greenhouse": 883,
+    "join": 23352,
+    "lever": 184,
+    "rippling": 182,
+    "smartrecruiters": 667,
+    "workable": 1258,
+    "workday": 2197
+  },
+  "verification": "Source-listed, not a claim that every board was independently live-checked. See company_expansion_checks.json for local checks.",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/greenhouse.csv",
+      "sha256": "210c8d2211b2e1b8014ba7bb03b62f5f528440cbe7371b4d084ef308285f2ff4",
+      "rows": 6031
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/ashby.csv",
+      "sha256": "894740f0531bbd721d00954bc9adae791c114e5b796be2506f0802d877b6ad8e",
+      "rows": 3448
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/lever.csv",
+      "sha256": "5e86a47e6b34b18fb08e47f10641480d39f022fb561f7f80f5631aed140a4442",
+      "rows": 2402
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/workable.csv",
+      "sha256": "8fbb1f372e961efa6f85972ea7d09f2e73b24c0bc8a130b24ec6241feb8766a7",
+      "rows": 4752
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/smartrecruiters.csv",
+      "sha256": "6ab1b2491a473d2a81958ab228edcc15f72367f0f8c587cabb01b315036f5106",
+      "rows": 2747
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/rippling.csv",
+      "sha256": "2dc647af8fe3ef3395c2ba061db117fd69c6eedc68a5ea1bf1d1cc2a78c84e97",
+      "rows": 1923
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/workday.csv",
+      "sha256": "7910b37be933bd42fb2c07e0f95e404d3a8980534e3be576c48b92d02074d5f8",
+      "rows": 3530
+    },
+    {
+      "url": "https://raw.githubusercontent.com/kalil0321/ats-scrapers/6b44a1badc9bfbf5cf176f75265cc5729e520e99/ats-companies/join_com.csv",
+      "sha256": "74657f6287e81c94894c7df78925605d4e0e8edd6673304937756c2e4bc17cf8",
+      "rows": 23547
+    }
+  ]
+}

@@ -37,11 +37,11 @@ Airtable,greenhouse,airtable,https://job-boards.greenhouse.io/airtable/jobs/
 Robinhood,greenhouse,robinhood,https://job-boards.greenhouse.io/robinhood/jobs/
 Datadog,greenhouse,datadog,https://careers.datadoghq.com/detail/8094796/
 Discord,greenhouse,discord,https://job-boards.greenhouse.io/discord/jobs/
-Asana,greenhouse,asana,https://asana.com/jobs/apply/
-Plaid,ashby,plaid,https://jobs.ashbyhq.com/plaid/
+Asana,greenhouse,asana,https://asana.com/jobs/apply/8072574
+Plaid,ashby,plaid,https://jobs.ashbyhq.com/plaid/bf4450b7-6ed5-49ec-a2ad-a1e0ffbcbe50/application
 Airtable,greenhouse,airtable,https://job-boards.greenhouse.io/airtable/jobs/
 DigitalOcean,greenhouse,digitalocean98,https://www.digitalocean.com/careers/position/
-Cloudflare,greenhouse,cloudflare,https://job-boards.greenhouse.io/cloudflare/jobs/
+Cloudflare,greenhouse,cloudflare,https://job-boards.greenhouse.io/cloudflare
 Cockroach Labs,greenhouse,cockroachlabs,https://www.cockroachlabs.com/careers/jobs/
 Datadog,greenhouse,datadog,https://careers.datadoghq.com/detail/
 ClickUp,ashby,clickup,https://jobs.ashbyhq.com/clickup/
@@ -90,12 +90,10 @@ Modern Treasury,ashby,moderntreasury,https://jobs.ashbyhq.com/moderntreasury/
 Datadog,greenhouse,datadog,https://careers.datadoghq.com/detail/
 Anthropic,greenhouse,anthropic,https://job-boards.greenhouse.io/anthropic/jobs/
 DigitalOcean,greenhouse,digitalocean98,https://www.digitalocean.com/careers/position/apply
-Plaid,ashby,plaid,https://jobs.ashbyhq.com/plaid/
 Guidepoint,greenhouse,guidepoint,https://job-boards.greenhouse.io/guidepoint/jobs/
 Thumbtack,ashby,thumbtack,https://jobs.ashbyhq.com/thumbtack/
 Cockroach Labs,greenhouse,cockroachlabs,https://www.cockroachlabs.com/careers/jobs/
 Figma,greenhouse,figma,https://job-boards.greenhouse.io/figma/jobs/
-Cloudflare,greenhouse,cloudflare,https://job-boards.greenhouse.io/cloudflare/jobs/
 Red Ventures,greenhouse,redventures,https://www.redventures.com/careers/positions/open?
 Lucid Motors,greenhouse,lucidmotors,https://job-boards.greenhouse.io/lucidmotors/jobs/
 Vox Media,greenhouse,voxmedia,https://job-boards.greenhouse.io/embed/job_app?for=voxmedia&token=8112810
@@ -120,36 +118,54 @@ Apollo.io,greenhouse,apolloio,https://job-boards.greenhouse.io/apolloio/jobs/
 Oklo,greenhouse,oklo,https://job-boards.greenhouse.io/oklo/jobs/
 PagerDuty,greenhouse,pagerduty,https://job-boards.greenhouse.io/pagerduty/jobs/
 Weave,ashby,weave,https://jobs.ashbyhq.com/weave/
-Databricks,greenhouse,databricks,https://www.databricks.com/company/careers/
+Databricks,greenhouse,databricks,https://www.databricks.com/company/careers/legal/program-analyst-legal-ops-8199399002
 Visa,workday,https://visa.wd5.myworkdayjobs.com/Visa,https://visa.wd5.myworkdayjobs.com/Visa/
 AMD,jibe,https://careers.amd.com,https://careers.amd.com/careers-home/jobs/
-Salesforce,workday,https://salesforce.wd12.myworkdayjobs.com/External_Career_Site,https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/
+Salesforce,workday,https://salesforce.wd12.myworkdayjobs.com/External_Career_Site,https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/
 Atlassian,atlassian,https://www.atlassian.com/endpoint/careers/listings,https://careers-americas.icims.com/jobs/
 AMD,jibe,https://careers.amd.com,https://careers.amd.com/careers-home/jobs/
 IBM,ibm,ibm,https://careers.ibm.com/en_US/careers/JobDetail?
+Akuna Capital,greenhouse,akunacapital,https://akunacapital.com/careers/job/
 Block,greenhouse,block,https://block.xyz/careers/jobs/
-HPE,workday,https://hpe.wd5.myworkdayjobs.com/Jobsathpe,https://careers.hpe.com/us/en/job/1209952/
+Hewlett Packard Enterprise,workday,https://hpe.wd5.myworkdayjobs.com/Jobsathpe,https://careers.hpe.com/us/en/job/1202481/
 Apple,apple,apple,https://jobs.apple.com/en-us/details/
-ServiceNow,smartrecruiters,servicenow,https://careers.servicenow.com/jobs/744000141969660/
+ServiceNow,smartrecruiters,servicenow,https://careers.servicenow.com/jobs/744000136060020/
 Palo Alto Networks,workday,https://paloaltonetworks.wd5.myworkdayjobs.com/panwexternalcareers,https://paloaltonetworks.wd5.myworkdayjobs.com/panwexternalcareers/job/
 SAP,successfactors,https://jobs.sap.com,https://jobs.sap.com/job/
-Motorola Solutions,workday,https://motorolasolutions.wd5.myworkdayjobs.com/Careers,https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/
-Capital One,workday,https://capitalone.wd12.myworkdayjobs.com/Capital_One,https://www.capitalonecareers.com/job/-/-/234/
+Motorola Solutions,workday,https://motorolasolutions.wd5.myworkdayjobs.com/Careers,https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/job/
+Capital One,workday,https://capitalone.wd12.myworkdayjobs.com/Capital_One,https://www.capitalonecareers.com/job/-/-/
 Lyft,greenhouse,lyft,https://app.careerpuck.com/job-board/lyft/job/
-Lenovo,avature,https://jobs.lenovo.com/en_US/careers,https://jobs.lenovo.com/en_US/careers/JobDetail?
+Lenovo,avature,https://jobs.lenovo.com/en_US/careers,https://jobs.lenovo.com/en_US/careers/
 Palantir,lever,palantir,https://jobs.lever.co/palantir/
 Sony,workday,https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers,https://sonyglobal.wd1.myworkdayjobs.com/en-US/SonyGlobalCareers/job/
 HP,workday,https://hp.wd5.myworkdayjobs.com/ExternalCareerSite,https://hp.wd5.myworkdayjobs.com/ExternalCareerSite/job/
 Dropbox,greenhouse,dropbox,https://www.dropbox.jobs/en/jobs
-Sony,workday,https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers,https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers/job/
+Snap Inc.,workday,https://wd1.myworkdaysite.com/en-US/recruiting/snapchat/snap,https://wd1.myworkdaysite.com/en-US/recruiting/snapchat/snap/job/
+Sony Music Entertainment,greenhouse,sonymusicentertainment,https://job-boards.greenhouse.io/sonymusicentertainment
+Sony Pictures Entertainment,workday,https://spe.wd1.myworkdayjobs.com/SonyPicturesEntertainment,https://www.sonypicturesjobs.com/job/-/-/
 Dell,oracle,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/job/
-CVS Health,workday,https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers,https://jobs.cvshealth.com/us/en/job/CVSCHLUSR0954957EXTERNALENUS/
-Walmart,workday,https://walmart.wd504.myworkdayjobs.com/WalmartExternal,https://careers.walmart.com/us/en/jobs/
+Walmart,workday,https://walmart.wd504.myworkdayjobs.com/WalmartExternal,https://careers.walmart.com/us/en/jobs/R-2604971
 GitHub,jibe,https://githubinc.jibeapply.com,https://githubinc.jibeapply.com/jobs/
-JPMorgan Chase,oracle,https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001,https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/
-HDFC Bank,oracle,https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring,https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring/job/
-Scale AI,greenhouse,scaleai,https://job-boards.greenhouse.io/scaleai/jobs/
-Samsung,workday,https://sec.wd3.myworkdayjobs.com/Samsung_Careers,https://sec.wd3.myworkdayjobs.com/Samsung_Careers/job/
+JPMorgan Chase,oracle,https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001,https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210776112
+Goldman Sachs,oracle,https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring,https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring/job/159788
+Scale AI,greenhouse,scaleai,https://job-boards.greenhouse.io/scaleai/jobs/4591300005
+Samsung,workday,https://sec.wd3.myworkdayjobs.com/Samsung_Careers,https://sec.wd3.myworkdayjobs.com/Samsung_Careers
 Spotify,lever,spotify,https://jobs.lever.co/spotify/
-AT&T,workday,https://att.wd1.myworkdayjobs.com/ATTGeneral,https://www.att.jobs/job/-/
-Citi,workday,https://citi.wd5.myworkdayjobs.com/2,https://jobs.citi.com/job/-/-/
+AT&T,workday,https://att.wd1.myworkdayjobs.com/ATTGeneral,https://www.att.jobs/job/-/lead-systems-integration/117/99549294176
+Citi,workday,https://citi.wd5.myworkdayjobs.com/2,https://jobs.citi.com/job/-/-/287/93983632768
+Cisco,workday,https://cisco.wd5.myworkdayjobs.com/cisco_careers,https://careers.cisco.com/global/en/job/
+Intel,workday,https://intel.wd1.myworkdayjobs.com/External,https://intel.wd1.myworkdayjobs.com/External/job/
+Oracle,oracle,https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch,https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/job/
+PayPal,workday,https://paypal.wd1.myworkdayjobs.com/jobs,https://paypal.eightfold.ai/careers/job/
+Uber,oracle,https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1,https://jobs.uber.com/en/jobs/301278/
+Applied Materials,workday,https://amat.wd1.myworkdayjobs.com/external,https://jobs.appliedmaterials.com/job/-/-/95/98269199968
+ASML,asml,asml_job_search,https://www.asml.com/en/careers/find-your-job/
+Bank of America,workday,https://ghr.wd1.myworkdayjobs.com/Lateral-US,https://careers.bankofamerica.com/en-us/job-search
+Cohere Health,greenhouse,coherehealth,https://job-boards.greenhouse.io/coherehealth
+Deloitte,avature,https://apply.deloitte.com/en_US/careers,https://apply.deloitte.com/en_US/careers/
+EY,successfactors,https://careers.ey.com/ey,https://careers.ey.com/ey/
+Fortinet,oracle,https://edel.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001,https://edel.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001
+Johnson & Johnson,workday,https://jj.wd5.myworkdayjobs.com/JJ,https://www.careers.jnj.com/en/jobs/r-091177/
+Morgan Stanley,workday,https://ms.wd5.myworkdayjobs.com/External,https://morganstanley.eightfold.ai/careers/
+Pfizer,workday,https://pfizer.wd1.myworkdayjobs.com/PfizerCareers,https://pfizer.wd1.myworkdayjobs.com/PfizerCareers/job/United-States---Pennsylvania---Collegeville
+SAS,icims,careers-sas.icims.com,https://careers-sas.icims.com/jobs/42306/

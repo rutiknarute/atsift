@@ -14,7 +14,7 @@ import { AtsBadge, LogoTile } from "@/components/brand"
 import { ApplyButton } from "@/components/ui/apply-button"
 import { detectBlocker } from "@/lib/eligibility"
 import { experienceLabel } from "@/lib/experience"
-import { cn, formatAge, formatStamp } from "@/lib/utils"
+import { cn, formatAge, formatPostedAt } from "@/lib/utils"
 import type { Job } from "@/lib/types"
 
 type Panel = "qa" | "summary" | null
@@ -37,6 +37,8 @@ export function JobCard({ job, lastSeen, onApply }: JobCardProps) {
   const blocked = analysis?.opt_eligible === "NO"
   // Read from the posting's own wording, not from the model's verdict.
   const blocker = detectBlocker(job)
+  const experience = experienceLabel(analysis)
+  const experienceValue = experience === "Not listed" ? "—" : experience
 
   function toggle(next: Exclude<Panel, null>) {
     setPanel((current) => (current === next ? null : next))
@@ -75,7 +77,7 @@ export function JobCard({ job, lastSeen, onApply }: JobCardProps) {
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-faint">
             <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span className="break-words">{job.location || "Not listed"}</span>
+            <span className="break-words">{job.location || "—"}</span>
           </p>
         </div>
 
@@ -85,18 +87,17 @@ export function JobCard({ job, lastSeen, onApply }: JobCardProps) {
       <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <Tile>
           <dt className="label">Experience</dt>
-          <dd className="mt-2 break-words font-display text-base font-bold">
-            {experienceLabel(analysis)}
+          <dd className="mt-2 flex min-h-[3.25rem] flex-col justify-between gap-2">
+            <span className="break-words font-display text-base font-bold leading-tight">
+              {experienceValue}
+            </span>
           </dd>
         </Tile>
 
         <Tile>
           <dt className="label">First published</dt>
           <dd className="mt-2 font-display text-base font-bold">
-            {formatAge(job.age_hours)}
-          </dd>
-          <dd className="mt-0.5 break-words font-mono text-[11px] leading-snug text-faint">
-            {formatStamp(job.posted_at)}
+            {formatPostedAt(job.posted_at, job.posted_at_precision)}
           </dd>
         </Tile>
 
@@ -104,9 +105,6 @@ export function JobCard({ job, lastSeen, onApply }: JobCardProps) {
           <dt className="label">Last checked</dt>
           <dd className="mt-2 font-display text-base font-bold">
             {lastSeen ? formatAge(hoursSince(lastSeen)) : "This sample"}
-          </dd>
-          <dd className="mt-0.5 break-words font-mono text-[11px] leading-snug text-faint">
-            {lastSeen ? formatStamp(lastSeen) : "Packaged snapshot"}
           </dd>
         </Tile>
       </dl>
@@ -189,11 +187,11 @@ export function JobCard({ job, lastSeen, onApply }: JobCardProps) {
             <dl>
               <dt className="label">Salary</dt>
               <dd className="mt-1 break-words text-sm text-muted">
-                {analysis.salary || "Not listed."}
+                {analysis.salary || "—"}
               </dd>
               <dt className="label mt-3">Team</dt>
               <dd className="mt-1 break-words text-sm text-muted">
-                {analysis.team || "Not listed."}
+                {analysis.team || "—"}
               </dd>
             </dl>
           </div>
@@ -345,7 +343,7 @@ function Toggle({
 }
 
 function Row({ label, value }: { label: string; value: string }) {
-  const displayValue = value?.trim() || "Not listed."
+  const displayValue = value?.trim() || "—"
 
   return (
     <div className="break-words text-sm leading-relaxed">
@@ -360,7 +358,7 @@ function SummaryRow({ label, value }: { label: string; value?: string }) {
     <div className="min-w-0 break-words text-sm leading-relaxed">
       <dt className="inline text-faint">{label}: </dt>
       <dd className="inline font-medium text-text">
-        {value?.trim() || "Not listed."}
+        {value?.trim() || "—"}
       </dd>
     </div>
   )

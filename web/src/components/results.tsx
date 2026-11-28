@@ -1,40 +1,66 @@
 "use client"
 
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
-import { CheckCircle2, ChevronDown, Search, SearchX } from "lucide-react"
+import { ChevronDown, Search, SearchX } from "lucide-react"
 
 import { JobCard } from "@/components/job-card"
 import { ATS_LABELS } from "@/components/brand"
 import { cn, formatWindow } from "@/lib/utils"
 import type { CategoryId, Job } from "@/lib/types"
 
-type SortKey = "newest" | "company"
-type ExperienceKey = "max1" | "max2" | "max3" | "min3" | "not_listed"
+type ExperienceKey = "max1" | "max2" | "max3" | "min3"
+type LocationKey = "us" | "california" | "new_york" | "seattle"
 
 /*
   Filters on the years a posting actually requires. The three ceilings nest
-  rather than partition — a 2-year role matches "2 years or less" and "3
-  years or less" both. "Not listed" is its own band for postings whose
-  requirement couldn't be read at all, rather than folding them into one of
-  the others. Checking several bands is an OR: any match includes the job.
+  rather than partition — a 2-year role matches "0–2 years" and "0–3
+  years" both. Checking several bands is an OR: any match includes the job.
 */
 const EXPERIENCE_FILTERS: {
   id: ExperienceKey
   label: string
   match: (years: number | null) => boolean
 }[] = [
-  { id: "max1", label: "1 year or less", match: (years) => years !== null && years <= 1 },
-  { id: "max2", label: "2 years or less", match: (years) => years !== null && years <= 2 },
-  { id: "max3", label: "3 years or less", match: (years) => years !== null && years <= 3 },
+  { id: "max1", label: "0–1 years", match: (years) => years !== null && years <= 1 },
+  { id: "max2", label: "0–2 years", match: (years) => years !== null && years <= 2 },
+  { id: "max3", label: "0–3 years", match: (years) => years !== null && years <= 3 },
   { id: "min3", label: "3+ years", match: (years) => years !== null && years >= 3 },
-  { id: "not_listed", label: "Not listed", match: (years) => years === null },
 ]
 
-const ROLE_FILTERS: { id: CategoryId | "all"; label: string }[] = [
-  { id: "all", label: "All roles" },
+const LOCATION_FILTERS: {
+  id: LocationKey
+  label: string
+  match: (job: Job) => boolean
+}[] = [
+  {
+    id: "us",
+    label: "United States",
+    match: (job) =>
+      job.location_verdict !== "NON_US" &&
+      !/\b(?:india|bangalore|bengaluru|hyderabad|mumbai|new delhi|delhi|gurgaon|gurugram|chennai|pune|noida|kolkata|ahmedabad|chandigarh|kochi|coimbatore|indore|jaipur|lucknow|surat)\b/i.test(
+        job.location ?? "",
+      ),
+  },
+  {
+    id: "california",
+    label: "California",
+    match: (job) => /\b(?:california|ca)\b/i.test(job.location ?? ""),
+  },
+  {
+    id: "new_york",
+    label: "New York",
+    match: (job) => /\b(?:new york|ny)\b/i.test(job.location ?? ""),
+  },
+  {
+    id: "seattle",
+    label: "Seattle",
+    match: (job) => /\bseattle\b/i.test(job.location ?? ""),
+  },
+]
+
+const ROLE_FILTERS: { id: CategoryId; label: string }[] = [
   { id: "software", label: "Software" },
   { id: "new_grad", label: "New Grad" },
-  { id: "data_analyst", label: "Data Analyst" },
   { id: "data_engineer", label: "Data Engineer" },
   { id: "ai_ml", label: "AI / ML" },
   { id: "gtm", label: "GTM" },
@@ -61,12 +87,13 @@ export const Results = memo(function Results({
   const deferredQuery = useDeferredValue(query)
   const [pagination, setPagination] = useState({ key: "", limit: 40 })
   const [roles, setRoles] = useState<Set<CategoryId>>(new Set())
-  const [sort, setSort] = useState<SortKey>("newest")
   // Empty set reads as "no filter" rather than "match nothing" for both of
   // these — see `experience.size > 0` and `atsFilter.size > 0` below.
   const [experience, setExperience] = useState<Set<ExperienceKey>>(new Set())
-  const [optOnly, setOptOnly] = useState(false)
   const [atsFilter, setAtsFilter] = useState<Set<string>>(new Set())
+  const [locations, setLocations] = useState<Set<LocationKey>>(
+    new Set(["us"]),
+  )
 
   const counts = useMemo(() => {
     const map = new Map<string, number>()
@@ -87,6 +114,24 @@ export const Results = memo(function Results({
         count: jobs.filter((job) =>
           band.match(job.analysis?.minimum_years ?? null),
         ).length,
+      })),
+    [jobs],
+  )
+
+  const roleOptions = useMemo(
+    () =>
+      ROLE_FILTERS.map((role) => ({
+        ...role,
+        count: counts.get(role.id) ?? 0,
+      })).filter((role) => role.count > 0),
+    [counts],
+  )
+
+  const locationOptions = useMemo(
+    () =>
+      LOCATION_FILTERS.map((filter) => ({
+        ...filter,
+        count: jobs.filter(filter.match).length,
       })),
     [jobs],
   )
@@ -114,6 +159,18 @@ export const Results = memo(function Results({
 
     let list = jobs
 
+    const regionalLocations = [...locations].filter((id) => id !== "us")
+    if (regionalLocations.length > 0) {
+      list = list.filter((job) =>
+        LOCATION_FILTERS.some(
+          (filter) =>
+            regionalLocations.some((id) => id === filter.id) && filter.match(job),
+        ),
+      )
+    } else if (locations.has("us")) {
+      list = list.filter((job) => LOCATION_FILTERS[0].match(job))
+    }
+
     if (roles.size > 0) {
       list = list.filter((job) =>
         (job.categories ?? []).some((category) => roles.has(category)),
@@ -132,10 +189,6 @@ export const Results = memo(function Results({
       )
     }
 
-    if (optOnly) {
-      list = list.filter((job) => job.analysis?.opt_eligible === "YES")
-    }
-
     if (atsFilter.size > 0) {
       list = list.filter((job) => atsFilter.has(job.ats))
     }
@@ -151,22 +204,19 @@ export const Results = memo(function Results({
     }
 
     return [...list].sort((a, b) =>
-      sort === "newest"
-        ? (a.age_hours ?? Infinity) - (b.age_hours ?? Infinity)
-        : a.company.localeCompare(b.company),
-    )
-  }, [jobs, deferredQuery, roles, sort, optOnly, experience, atsFilter])
+      (a.age_hours ?? Infinity) - (b.age_hours ?? Infinity),
+  )
+  }, [jobs, deferredQuery, roles, experience, atsFilter, locations])
 
-  const filterKey = JSON.stringify([deferredQuery, [...roles].sort(), sort, optOnly, [...experience].sort(), [...atsFilter].sort(), lookbackHours])
+  const filterKey = JSON.stringify([deferredQuery, [...roles].sort(), [...experience].sort(), [...atsFilter].sort(), [...locations].sort(), lookbackHours])
   const visibleCount = pagination.key === filterKey ? pagination.limit : 40
 
   function clearFilters() {
     setQuery("")
     setRoles(new Set())
-    setOptOnly(false)
-    setSort("newest")
     setExperience(new Set())
     setAtsFilter(new Set())
+    setLocations(new Set(["us"]))
   }
 
   if (loading && jobs.length === 0) {
@@ -231,21 +281,14 @@ export const Results = memo(function Results({
             />
           </span>
 
-          <button
-            type="button"
-            onClick={() => setOptOnly((value) => !value)}
-            aria-pressed={optOnly}
-            className={cn(
-              "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors lg:w-auto",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
-              optOnly
-                ? "border-brand-line bg-brand-soft text-brand-deep"
-                : "border-line bg-surface-2 text-muted hover:border-faint hover:text-text",
-            )}
-          >
-            <CheckCircle2 aria-hidden="true" className="size-4" />
-            OPT eligible only
-          </button>
+          <MultiSelectFilter
+            options={roleOptions}
+            selected={roles}
+            onChange={setRoles}
+            allLabel="All roles"
+            summaryLabel={(count) => count + " roles"}
+            groupLabel="Filter by role type"
+          />
 
           <MultiSelectFilter
             options={experienceOptions}
@@ -257,6 +300,20 @@ export const Results = memo(function Results({
           />
 
           <MultiSelectFilter
+            options={locationOptions}
+            selected={locations}
+            onChange={(next) => {
+              const regional = [...next].filter((id) => id !== "us")
+              setLocations(
+                regional.length > 0 ? new Set(regional) : new Set(["us"]),
+              )
+            }}
+            allLabel="United States"
+            summaryLabel={(count) => count + " locations"}
+            groupLabel="Filter by location"
+          />
+
+          <MultiSelectFilter
             options={atsOptions}
             selected={atsFilter}
             onChange={setAtsFilter}
@@ -265,78 +322,8 @@ export const Results = memo(function Results({
             groupLabel="Filter by ATS platform"
           />
 
-          <span className="relative block">
-            <select
-              name="job-sort"
-              aria-label="Sort results"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
-              className="min-h-11 w-full appearance-none rounded-xl border border-line bg-surface-2 pl-3.5 pr-10 text-sm text-muted transition-colors hover:border-faint focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 lg:w-40"
-            >
-              <option value="newest">Newest first</option>
-              <option value="company">Company A–Z</option>
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-faint"
-            />
-          </span>
         </div>
 
-        <div className="mt-3 border-t border-line-soft pt-3">
-          <div
-            aria-label="Filter by role type"
-            className={cn(
-              "-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1",
-              "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-            )}
-          >
-            {ROLE_FILTERS.map((filter) => {
-              const categoryId = filter.id === "all" ? null : filter.id
-              const active =
-                categoryId === null ? roles.size === 0 : roles.has(categoryId)
-              const count =
-                categoryId === null ? jobs.length : (counts.get(categoryId) ?? 0)
-
-              if (filter.id !== "all" && count === 0) return null
-
-              return (
-                <button
-                  key={filter.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    if (filter.id === "all") {
-                      setRoles(new Set())
-                      return
-                    }
-
-                    const selectedRole = filter.id
-
-                    setRoles((current) => {
-                      const next = new Set(current)
-                      if (next.has(selectedRole)) next.delete(selectedRole)
-                      else next.add(selectedRole)
-                      return next
-                    })
-                  }}
-                  className={cn(
-                    "min-h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
-                    active
-                      ? "border-brand bg-brand text-brand-ink"
-                      : "border-line bg-surface text-muted hover:border-faint hover:text-text",
-                  )}
-                >
-                  {filter.label}
-                  <span className="ml-1.5 font-mono tabular-nums opacity-70">
-                    {count.toLocaleString()}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
       </div>
 
       {filteredJobs.length === 0 ? (

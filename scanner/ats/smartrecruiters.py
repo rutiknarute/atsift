@@ -8,6 +8,8 @@ for postings that already passed the boolean search and the time window.
 
 from __future__ import annotations
 
+import re
+
 from scanner.http import BoardUnavailable, fetch_json
 from scanner.records import make_job
 from scanner.text import strip_html
@@ -15,6 +17,27 @@ from scanner.text import strip_html
 BASE = "https://api.smartrecruiters.com/v1/companies"
 
 PAGE_LIMIT = 100
+
+
+def posting_url(job: dict) -> str:
+    """Return the public SmartRecruiters page, never the API JSON endpoint."""
+
+    direct = str(job.get("applyUrl") or "").strip()
+    if direct and "api.smartrecruiters.com" not in direct.casefold():
+        return direct
+
+    slug = str(job.get("company_slug") or "").strip()
+    job_id = str(job.get("id") or job.get("job_id") or "").strip()
+    title = str(job.get("name") or job.get("title") or "").strip()
+    title_slug = re.sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-")
+
+    suffix = f"-{title_slug}" if title_slug else ""
+    if slug and job_id:
+        return f"https://jobs.smartrecruiters.com/{slug}/{job_id}{suffix}"
+
+    # Keep an unusual direct URL usable if the API omits fields needed for
+    # canonical URL construction; this is still preferable to inventing one.
+    return direct or str(job.get("ref") or "").strip()
 
 
 def _location(job: dict) -> str:
@@ -72,10 +95,12 @@ def fetch(company: dict) -> list[dict]:
                     company_slug=slug,
                     job_id=job_id,
                     title=str(job.get("name") or "").strip(),
-                    url=str(
-                        job.get("applyUrl")
-                        or job.get("ref")
-                        or f"https://jobs.smartrecruiters.com/{slug}/{job_id}"
+                    url=posting_url(
+                        {
+                            **job,
+                            "company_slug": slug,
+                            "job_id": job_id,
+                        }
                     ),
                     location=_location(job),
                     team=str(department.get("label") or "").strip(),

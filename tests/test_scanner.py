@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import scanner.logos as logos
-from scanner.boolean_search import title_categories, title_matches_keywords
+from scanner.boolean_search import ALL_CATEGORIES, title_categories, title_matches_keywords
 from scanner.analysis import (
     analysis_description,
     fallback_analysis,
@@ -30,6 +30,7 @@ from scanner.analysis import (
 from scanner.ats import (
     SUPPORTED_ATS,
     apple,
+    asml,
     atlassian,
     ashby,
     avature,
@@ -110,10 +111,25 @@ class TestBooleanSearch:
         assert "gtm" in title_categories("Growth Architect")
 
     def test_category_filter_is_respected(self):
-        assert title_categories("Data Analyst", ["software"]) == []
-        assert title_categories("Data Analyst", ["data_analyst"]) == [
-            "data_analyst"
+        assert title_categories("Data Engineer", ["software"]) == []
+        assert title_categories("Data Engineer", ["data_engineer"]) == [
+            "data_engineer"
         ]
+
+    def test_data_analyst_category_is_gone(self):
+        assert "data_analyst" not in ALL_CATEGORIES
+        assert title_categories("Data Analyst") == []
+        assert title_categories("Business Analyst") == []
+        # Unknown category ids are ignored rather than matching anything.
+        assert title_categories("Data Analyst", ["data_analyst"]) == []
+
+    def test_software_titles_added_and_new_excludes(self):
+        for title in ("Solution Engineer", "Solutions Engineer", "Platform Engineer",
+                      "Forward Deployed Engineer", "Forward-Deployed Engineer"):
+            assert "software" in title_categories(title), title
+        for title in ("Pharmacy Software Analyst", "Software Supervisor",
+                      "Growth Supervisor", "New Grad Pharmacy Technician"):
+            assert title_categories(title) == [], title
 
     def test_empty_title(self):
         assert title_categories(None) == []
@@ -149,7 +165,7 @@ class TestWindow:
         assert parsed is not None and parsed.tzinfo is not None
 
     def test_clamp_respects_ceiling(self):
-        assert clamp_lookback(1000) == 72
+        assert clamp_lookback(1000) == 168
         assert clamp_lookback(-5) == 24
         assert clamp_lookback("nonsense") == 24
         assert clamp_lookback(48) == 48
@@ -202,6 +218,11 @@ class TestLocations:
 
     def test_multi_region_including_us_counts_as_us(self):
         assert screen_location("Remote (US or Canada)") == "US"
+
+    def test_india_is_always_excluded_even_in_multi_region_postings(self):
+        assert screen_location("Bangalore, India") == "NON_US"
+        assert screen_location("Bangalore, IN") == "NON_US"
+        assert screen_location("Remote (US or India)") == "NON_US"
 
     def test_ambiguous_goes_to_the_llm(self):
         assert screen_location("Remote") == "AMBIGUOUS"
@@ -300,7 +321,7 @@ class TestCompanyCatalogs:
         with open(path, newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
 
-        assert len(rows) == 154
+        assert len(rows) == 171
         assert all(row["source_url"].startswith("https://") for row in rows)
         assert sum(
             row["source_url"]
@@ -315,58 +336,37 @@ class TestCompanyCatalogs:
             row["slug"]
             == "https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers"
             for row in rows
-        ) == 2
+        ) == 1
         assert [
             (row["name"], row["ats"], row["slug"], row["source_url"])
-            for row in rows[-18:]
+            for row in rows[-30:-11]
         ] == [
             (
-                "Lyft",
-                "greenhouse",
-                "lyft",
-                "https://app.careerpuck.com/job-board/lyft/job/",
-            ),
-            (
-                "Lenovo",
-                "avature",
-                "https://jobs.lenovo.com/en_US/careers",
-                "https://jobs.lenovo.com/en_US/careers/JobDetail?",
-            ),
-            (
-                "Palantir",
-                "lever",
-                "palantir",
-                "https://jobs.lever.co/palantir/",
-            ),
-            (
-                "Sony",
+                "Snap Inc.",
                 "workday",
-                "https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers",
                 (
-                    "https://sonyglobal.wd1.myworkdayjobs.com/en-US/"
-                    "SonyGlobalCareers/job/"
+                    "https://wd1.myworkdaysite.com/en-US/recruiting/"
+                    "snapchat/snap"
+                ),
+                (
+                    "https://wd1.myworkdaysite.com/en-US/recruiting/"
+                    "snapchat/snap/job/"
                 ),
             ),
             (
-                "HP",
-                "workday",
-                "https://hp.wd5.myworkdayjobs.com/ExternalCareerSite",
-                "https://hp.wd5.myworkdayjobs.com/ExternalCareerSite/job/",
-            ),
-            (
-                "Dropbox",
+                "Sony Music Entertainment",
                 "greenhouse",
-                "dropbox",
-                "https://www.dropbox.jobs/en/jobs",
+                "sonymusicentertainment",
+                "https://job-boards.greenhouse.io/sonymusicentertainment",
             ),
             (
-                "Sony",
+                "Sony Pictures Entertainment",
                 "workday",
-                "https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers",
                 (
-                    "https://sonyglobal.wd1.myworkdayjobs.com/"
-                    "SonyGlobalCareers/job/"
+                    "https://spe.wd1.myworkdayjobs.com/"
+                    "SonyPicturesEntertainment"
                 ),
+                "https://www.sonypicturesjobs.com/job/-/-/",
             ),
             (
                 "Dell",
@@ -381,22 +381,10 @@ class TestCompanyCatalogs:
                 ),
             ),
             (
-                "CVS Health",
-                "workday",
-                (
-                    "https://cvshealth.wd1.myworkdayjobs.com/"
-                    "CVS_Health_Careers"
-                ),
-                (
-                    "https://jobs.cvshealth.com/us/en/job/"
-                    "CVSCHLUSR0954957EXTERNALENUS/"
-                ),
-            ),
-            (
                 "Walmart",
                 "workday",
                 "https://walmart.wd504.myworkdayjobs.com/WalmartExternal",
-                "https://careers.walmart.com/us/en/jobs/",
+                "https://careers.walmart.com/us/en/jobs/R-2604971",
             ),
             (
                 "GitHub",
@@ -413,11 +401,11 @@ class TestCompanyCatalogs:
                 ),
                 (
                     "https://jpmc.fa.oraclecloud.com/hcmUI/"
-                    "CandidateExperience/en/sites/"
+                    "CandidateExperience/en/sites/CX_1001/job/210776112"
                 ),
             ),
             (
-                "HDFC Bank",
+                "Goldman Sachs",
                 "oracle",
                 (
                     "https://hdpc.fa.us2.oraclecloud.com/hcmUI/"
@@ -425,20 +413,20 @@ class TestCompanyCatalogs:
                 ),
                 (
                     "https://hdpc.fa.us2.oraclecloud.com/hcmUI/"
-                    "CandidateExperience/en/sites/LateralHiring/job/"
+                    "CandidateExperience/en/sites/LateralHiring/job/159788"
                 ),
             ),
             (
                 "Scale AI",
                 "greenhouse",
                 "scaleai",
-                "https://job-boards.greenhouse.io/scaleai/jobs/",
+                "https://job-boards.greenhouse.io/scaleai/jobs/4591300005",
             ),
             (
                 "Samsung",
                 "workday",
                 "https://sec.wd3.myworkdayjobs.com/Samsung_Careers",
-                "https://sec.wd3.myworkdayjobs.com/Samsung_Careers/job/",
+                "https://sec.wd3.myworkdayjobs.com/Samsung_Careers",
             ),
             (
                 "Spotify",
@@ -450,15 +438,106 @@ class TestCompanyCatalogs:
                 "AT&T",
                 "workday",
                 "https://att.wd1.myworkdayjobs.com/ATTGeneral",
-                "https://www.att.jobs/job/-/",
+                (
+                    "https://www.att.jobs/job/-/lead-systems-integration/"
+                    "117/99549294176"
+                ),
             ),
             (
                 "Citi",
                 "workday",
                 "https://citi.wd5.myworkdayjobs.com/2",
-                "https://jobs.citi.com/job/-/-/",
+                "https://jobs.citi.com/job/-/-/287/93983632768",
+            ),
+            (
+                "Cisco",
+                "workday",
+                "https://cisco.wd5.myworkdayjobs.com/cisco_careers",
+                "https://careers.cisco.com/global/en/job/",
+            ),
+            (
+                "Intel",
+                "workday",
+                "https://intel.wd1.myworkdayjobs.com/External",
+                "https://intel.wd1.myworkdayjobs.com/External/job/",
+            ),
+            (
+                "Oracle",
+                "oracle",
+                (
+                    "https://eeho.fa.us2.oraclecloud.com/hcmUI/"
+                    "CandidateExperience/en/sites/jobsearch"
+                ),
+                (
+                    "https://eeho.fa.us2.oraclecloud.com/hcmUI/"
+                    "CandidateExperience/en/sites/jobsearch/job/"
+                ),
+            ),
+            (
+                "PayPal",
+                "workday",
+                "https://paypal.wd1.myworkdayjobs.com/jobs",
+                "https://paypal.eightfold.ai/careers/job/",
+            ),
+            (
+                "Uber",
+                "oracle",
+                (
+                    "https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/"
+                    "CandidateExperience/en/sites/CX_1"
+                ),
+                "https://jobs.uber.com/en/jobs/301278/",
             ),
         ]
+
+        current_batch = {
+            (row["name"], row["ats"], row["slug"])
+            for row in rows[-11:]
+        }
+        assert current_batch == {
+            (
+                "Applied Materials",
+                "workday",
+                "https://amat.wd1.myworkdayjobs.com/external",
+            ),
+            ("ASML", "asml", "asml_job_search"),
+            (
+                "Bank of America",
+                "workday",
+                "https://ghr.wd1.myworkdayjobs.com/Lateral-US",
+            ),
+            ("Cohere Health", "greenhouse", "coherehealth"),
+            (
+                "Deloitte",
+                "avature",
+                "https://apply.deloitte.com/en_US/careers",
+            ),
+            ("EY", "successfactors", "https://careers.ey.com/ey"),
+            (
+                "Fortinet",
+                "oracle",
+                (
+                    "https://edel.fa.us2.oraclecloud.com/hcmUI/"
+                    "CandidateExperience/en/sites/CX_2001"
+                ),
+            ),
+            (
+                "Johnson & Johnson",
+                "workday",
+                "https://jj.wd5.myworkdayjobs.com/JJ",
+            ),
+            (
+                "Morgan Stanley",
+                "workday",
+                "https://ms.wd5.myworkdayjobs.com/External",
+            ),
+            (
+                "Pfizer",
+                "workday",
+                "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers",
+            ),
+            ("SAS", "icims", "careers-sas.icims.com"),
+        }
 
     def test_supported_boards_route_to_their_catalog(self):
         for ats in CORE_ATS:
@@ -467,7 +546,12 @@ class TestCompanyCatalogs:
         for ats in ENTERPRISE_ATS:
             assert dataset_for_ats(ats) == "enterprise"
 
-        for ats in DIRECT_ATS:
+        # A company-specific adapter files under "direct"; a shared platform
+        # that official-careers rows are merely allowed to use does not.
+        for ats in DIRECT_ATS - CORE_ATS - ENTERPRISE_ATS:
+            assert dataset_for_ats(ats) == "direct"
+
+        for ats in ("phenom", "jazzhr", "sitemap_jobs"):
             assert dataset_for_ats(ats) == "direct"
 
     def test_unadapted_boards_route_to_plus(self):
@@ -489,27 +573,25 @@ class TestCompanyCatalogs:
         assert resolve_dataset("priority") == "priority"
         assert resolve_dataset("reference") == "reference"
 
-    def test_only_the_three_authoritative_catalogs_are_selectable(self):
-        assert dataset_summary() == [
-            {
-                "id": "core",
-                "label": (
-                    "Core ATS boards · Ashby, Greenhouse, Lever, "
-                    "SmartRecruiters, Workable & Rippling"
-                ),
-                "count": 19_360,
-            },
-            {
-                "id": "enterprise",
-                "label": "Enterprise ATS boards · Workday, iCIMS, Oracle & more",
-                "count": 6_793,
-            },
-            {
-                "id": "direct",
-                "label": "Company-owned career sites",
-                "count": 3,
-            },
+    def test_selectable_catalogs_are_the_scan_targets(self):
+        summary = dataset_summary()
+
+        assert [(entry["id"], entry["label"]) for entry in summary] == [
+            ("core", "Core ATS"),
+            ("enterprise", "Enterprise ATS"),
+            ("top", "Top"),
+            ("top2", "Top 2"),
+            ("dream", "Dream"),
         ]
+        assert all(
+            entry["count"] == len(load_companies(entry["id"])) > 0
+            for entry in summary
+        )
+        # Provenance ledgers and single-company shortcuts stay loadable for
+        # the API and scripts without being offered as scan targets.
+        for hidden in ("direct", "expanded", "ibm", "priority", "reference", "plus"):
+            assert resolve_dataset(hidden) == hidden
+            assert hidden not in {entry["id"] for entry in summary}
 
     def test_reference_catalog_normalizes_all_77_boards(self):
         companies = load_companies("reference")
@@ -527,7 +609,7 @@ class TestCompanyCatalogs:
         assert mapped["HubSpot"] == ("greenhouse", "hubspotjobs")
         assert mapped["TRM Labs"] == ("ashby", "trm-labs")
         assert mapped["Zipline"] == ("greenhouse", "flyzipline")
-        assert mapped["HDFC Bank"] == (
+        assert mapped["Goldman Sachs"] == (
             "oracle",
             (
                 "https://hdpc.fa.us2.oraclecloud.com/hcmUI/"
@@ -538,7 +620,7 @@ class TestCompanyCatalogs:
     def test_priority_catalog_keeps_every_unique_submitted_board(self):
         companies = load_companies("priority")
 
-        assert len(companies) == 130
+        assert len(companies) == 150
         assert all(company.get("source_url") for company in companies)
         assert {
             (company["name"], company["ats"], company["slug"])
@@ -572,7 +654,7 @@ class TestCompanyCatalogs:
             ("Whatnot", "ashby", "whatnot"),
         }
 
-    def test_rippling_catalog_has_two_thousand_distinct_live_entries(self):
+    def test_rippling_catalog_holds_distinct_live_entries(self):
         companies = tuple(
             company
             for company in load_companies("core")
@@ -581,7 +663,9 @@ class TestCompanyCatalogs:
         names = {company["name"].casefold() for company in companies}
         slugs = {company["slug"].casefold() for company in companies}
 
-        assert len(companies) >= 2_000
+        # 2,105 were imported; the 2026-11-26 audit retired the 188 whose
+        # boards Rippling reported missing on two reads.
+        assert len(companies) >= 1_900
         assert len(names) == len(companies)
         assert len(slugs) == len(companies)
         assert all(company["ats"] == "rippling" for company in companies)
@@ -604,7 +688,7 @@ class TestCompanyCatalogs:
             if company["ats"] == "icims"
         )
 
-        assert len(companies) == 5_685
+        assert len(companies) == 5_682
         assert len({company["slug"] for company in companies}) == len(companies)
         assert all(company["slug"].endswith(".icims.com") for company in companies)
         assert all(
@@ -637,18 +721,19 @@ class TestCompanyCatalogs:
             audit = list(csv.DictReader(handle))
 
         assert len(reference) == 5_714
-        assert sum(row["production_eligible"] == "True" for row in reference) == 5_685
+        assert sum(row["production_eligible"] == "True" for row in reference) == 5_682
         assert sum(row["us_evidence"] == "True" for row in reference) == 2_549
         assert len({row["company_key"] for row in reference}) == 1_990
         assert len(audit) == 11_739
         assert sum(row["accepted"] == "True" for row in audit) == 5_714
 
     def test_scannable_catalogs_hold_only_their_own_boards(self):
-        for dataset in ("core", "enterprise", "direct"):
+        # "direct" is the official-careers ledger and may use any platform.
+        for dataset in ("core", "enterprise"):
             for company in load_companies(dataset):
                 assert dataset_for_ats(company["ats"]) == dataset
 
-    def test_direct_catalog_is_only_the_three_company_owned_sources(self):
+    def test_direct_catalog_is_only_readable_company_owned_sources(self):
         companies = load_companies("direct")
 
         assert {
@@ -656,13 +741,36 @@ class TestCompanyCatalogs:
             for company in companies
         } == {
             ("Apple", "apple", "apple"),
+            ("ASML", "asml", "asml_job_search"),
             ("IBM", "ibm", "ibm"),
+            ("Microsoft", "microsoft", "microsoft"),
             (
                 "Atlassian",
                 "atlassian",
                 "https://www.atlassian.com/endpoint/careers/listings",
             ),
         }
+
+    def test_uber_uses_its_current_oracle_board_only(self):
+        expected = (
+            "oracle",
+            (
+                "https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/"
+                "CandidateExperience/en/sites/CX_1"
+            ),
+        )
+        active = [
+            (company["ats"], company["slug"])
+            for dataset in ("core", "enterprise", "direct")
+            for company in load_companies(dataset)
+            if company["name"] == "Uber"
+        ]
+
+        assert active == [expected]
+        assert all(
+            company["name"] != "Uber"
+            for company in load_companies("plus")
+        )
 
     def test_plus_never_shadows_a_scannable_row(self):
         # "plus" holds unscannable rows — a board with no adapter, or one
@@ -776,11 +884,55 @@ class TestExperience:
                 "tip": "Tailor the resume.",
                 "salary": "Not listed.",
                 "team": "Engineering",
-            }
+            },
+            {
+                "title": "Senior Software Engineer",
+                "description": "Build reliable software with the team.",
+            },
         )
 
         assert normalized["minimum_years"] == 3
         assert normalized["experience_years"] == "3+ years"
+
+    def test_age_requirement_is_not_experience(self):
+        resolved = resolve_experience(
+            experience_text="18 years",
+            model_minimum=18,
+            description="Candidates must be 18 years or over.",
+        )
+
+        assert resolved.minimum_years is None
+
+    def test_age_requirement_does_not_override_real_experience(self):
+        resolved = resolve_experience(
+            experience_text="18 years",
+            model_minimum=18,
+            description=(
+                "Must be at least 18 years of age and have 2+ years "
+                "of professional experience."
+            ),
+        )
+
+        assert resolved.minimum_years == 2
+        assert resolved.text.startswith("Must be")
+
+    def test_unlisted_experience_gets_separate_title_estimate(self):
+        normalized = normalize_analysis(
+            {
+                "experience_years": "Not listed",
+                "minimum_years": None,
+                "title": "Senior Software Engineer",
+                "description": "Build reliable software with the team.",
+            },
+            {
+                "title": "Senior Software Engineer",
+                "description": "Build reliable software with the team.",
+            },
+        )
+
+        assert normalized["minimum_years"] is None
+        assert normalized["estimated_years"] == 3
+        assert normalized["experience_years"] == "Not listed (estimated 3 years)"
 
     def test_jd_alternative_overrides_incomplete_model_summary(self):
         resolved = resolve_experience(
@@ -851,6 +1003,44 @@ class TestExperience:
         assert "$120,000" in fallback["salary"]
         assert fallback["team"] == "Platform Engineering"
         assert "unavailable" not in serialized
+
+    def test_source_fields_are_extracted_from_the_full_jd_tail(self):
+        description = (
+            "Company overview. " * 900
+            + "\nRequired qualifications: 5+ years of software engineering experience. "
+            + "Base salary range: $140,000 - $180,000 per year."
+        )
+        normalized = normalize_analysis(
+            {
+                "experience_years": "Not clearly stated.",
+                "minimum_years": None,
+                "salary": "Not listed.",
+            },
+            {"title": "Software Engineer", "description": description},
+        )
+
+        assert normalized["minimum_years"] == 5
+        assert "5+ years" in normalized["experience_years"]
+        assert "$140,000" in normalized["salary"]
+        assert "$180,000" in normalized["salary"]
+
+    def test_explicit_jd_salary_cannot_be_overwritten_by_model(self):
+        normalized = normalize_analysis(
+            {
+                "experience_years": "2+ years",
+                "minimum_years": 2,
+                "salary": "$1,000",
+            },
+            {
+                "description": (
+                    "Required: 2+ years of experience. "
+                    "Compensation: USD 100k to 130k annually."
+                )
+            },
+        )
+
+        assert "100k" in normalized["salary"]
+        assert "130k" in normalized["salary"]
 
 
 # --- Incremental publishing ------------------------------------------------
@@ -1158,6 +1348,48 @@ class TestCompanyLogos:
 
 
 class TestAtsExtraction:
+    def test_asml_reads_its_job_sitemap_and_hydrates_from_the_job_page(self, monkeypatch):
+        today = datetime.now(timezone.utc).date().isoformat()
+        url = "https://www.asml.com/en/careers/find-your-job/design-engineer---j00123456"
+        old = "https://www.asml.com/en/careers/find-your-job/old-role-j00000001"
+        sitemap = (
+            f"<url><loc>{url}</loc><lastmod>{today}</lastmod></url>"
+            f"<url><loc>{old}</loc><lastmod>2020-01-01</lastmod></url>"
+        )
+        page = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({"props": {"pageProps": {"jobData": {
+            "displayJobTitle": "Design Engineer", "location": "Wilton, CT, United States",
+            "datePosted": f"{today}T00:00:00", "team": "['Research & Development']",
+            "descriptionExternal": "<p>Design lithography systems.</p>"}}}}) + "</script>"
+        fetched = []
+        monkeypatch.setattr(
+            asml, "fetch_text",
+            lambda target, headers=None: fetched.append(target) or (sitemap if target.endswith(".xml") else page),
+        )
+
+        jobs = asml.fetch({"name": "ASML", "ats": "asml", "slug": "asml_job_search"})
+
+        assert [(job["job_id"], job["title"]) for job in jobs] == [
+            ("J00123456", "Design Engineer"), ("J00000001", "Old Role"),
+        ]
+        assert jobs[0]["posted_at"].startswith(today) and jobs[0]["url"] == url
+
+        hydrated = asml.hydrate(jobs[0])
+        assert hydrated["location"] == "Wilton, CT, United States"
+        assert hydrated["description"] == "Design lithography systems."
+        assert hydrated["team"] == "Research & Development"
+        # A posting outside every window is returned as-is, with no page read.
+        fetched.clear()
+        assert asml.hydrate(jobs[1]) is jobs[1] and fetched == []
+
+        from scanner.http import BoardUnavailable
+
+        try:
+            asml.fetch({"name": "ASML", "ats": "asml", "slug": "other"})
+        except BoardUnavailable:
+            pass
+        else:
+            raise AssertionError("an unknown ASML identifier must not read the board")
+
     def test_avature_reads_req_date_and_late_description(
         self,
         monkeypatch,
@@ -1204,6 +1436,38 @@ class TestAtsExtraction:
         assert avature.fetch_detail(record) == (
             "Build reliable APIs.\n1+ years of experience."
         )
+
+    def test_avature_hydrates_schema_date_before_freshness(self, monkeypatch):
+        detail = """
+        <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "JobPosting",
+            "datePosted": "2026-08-22",
+            "description": "<p>Build reliable systems.</p>"
+          }
+        </script>
+        """
+        monkeypatch.setattr(avature, "fetch_text", lambda _url, **_kwargs: detail)
+        summary = make_job(
+            ats="avature",
+            company="Deloitte",
+            company_slug="https://apply.deloitte.com/en_US/careers",
+            job_id="363993",
+            title="Technology Consultant",
+            url=(
+                "https://apply.deloitte.com/en_US/careers/"
+                "JobDetail/Technology-Consultant/363993"
+            ),
+            location="Austin, Texas, United States",
+            posted_at=None,
+        )
+
+        record = avature.hydrate(summary)
+
+        assert record is not None
+        assert record["posted_at"].startswith("2026-08-22")
+        assert record["description"] == "Build reliable systems."
 
     def test_oracle_reads_site_jobs_and_structured_detail(
         self,
@@ -1423,12 +1687,13 @@ class TestAtsExtraction:
         monkeypatch.setattr(
             ibm,
             "fetch_json",
-            lambda *_args, **_kwargs: {
+            lambda url, **_kwargs: {
                 "resultset": {
                     "searchresults": {
                         "totalresults": 1,
                         "searchresultlist": [
                             {
+                                "id": "document-124620",
                                 "title": "Data Engineer",
                                 "url": (
                                     "https://careers.ibm.com/careers/"
@@ -1439,6 +1704,7 @@ class TestAtsExtraction:
                                     {"field_keyword_19": "Austin, US"},
                                     {"field_keyword_08": "Engineering"},
                                     {"dcdate": "2026-08-08"},
+                                    {"effectivedate": "2026-08-08"},
                                     {
                                         "raw_body": (
                                             "<p>Build reliable pipelines.</p>"
@@ -1449,6 +1715,9 @@ class TestAtsExtraction:
                         ],
                     }
                 }
+            } if url == ibm.BASE else {
+                "timed_out": False, "_shards": {"failed": 0},
+                "hits": {"total": {"value": 0, "relation": "eq"}, "hits": []},
             },
         )
 
@@ -1853,6 +2122,42 @@ class TestAtsExtraction:
             "/acrisure/job/Austin-TX/Data-Analyst_JR113528"
         )
 
+    def test_workday_supports_myworkdaysite_recruiting_urls(self, monkeypatch):
+        calls = []
+
+        def fake_fetch(url, **_kwargs):
+            calls.append(url)
+            return {
+                "jobPostings": [
+                    {
+                        "title": "Software Engineer",
+                        "externalPath": "/job/Los-Angeles-CA/Engineer_R1",
+                        "bulletFields": ["R1"],
+                        "postedOn": "Posted Today",
+                    }
+                ]
+            }
+
+        monkeypatch.setattr(workday, "fetch_json", fake_fetch)
+
+        records = workday.fetch(
+            {
+                "name": "Snap Inc.",
+                "slug": (
+                    "https://wd1.myworkdaysite.com/en-US/recruiting/"
+                    "snapchat/snap"
+                ),
+            }
+        )
+
+        assert calls == [
+            "https://wd1.myworkdaysite.com/wday/cxs/snapchat/snap/jobs"
+        ]
+        assert records[0]["url"] == (
+            "https://wd1.myworkdaysite.com/en-US/recruiting/snapchat/snap"
+            "/job/Los-Angeles-CA/Engineer_R1"
+        )
+
     def test_workday_detail_path_survives_the_public_url_round_trip(self):
         """
         `fetch_detail` rebuilds the CXS path from the stored URL, so the board
@@ -1869,6 +2174,14 @@ class TestAtsExtraction:
             "/en-US/acrisure/job/Austin-TX/Data-Analyst_JR1",
             "acrisure",
         ) == "/job/Austin-TX/Data-Analyst_JR1"
+
+        assert workday.external_path(
+            (
+                "/en-US/recruiting/snapchat/snap/job/"
+                "Los-Angeles-CA/Engineer_R1"
+            ),
+            "snap",
+        ) == "/job/Los-Angeles-CA/Engineer_R1"
 
         # Stored before the board segment was added.
         assert workday.external_path(

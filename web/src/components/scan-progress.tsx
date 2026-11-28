@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Loader2, X } from "lucide-react"
 
-import { cn, pct } from "@/lib/utils"
+import { pct } from "@/lib/utils"
 import type { ScanStatus } from "@/lib/types"
 
 export function ScanProgress({ status }: { status: ScanStatus }) {
@@ -11,93 +11,116 @@ export function ScanProgress({ status }: { status: ScanStatus }) {
   if (status.state === "idle") return null
 
   const progress = scanProgress(status)
+  const elapsed = elapsedLabel(status.started_at)
+  const details = [
+    `Boards ${status.companies_done.toLocaleString()} / ${status.companies_total.toLocaleString()}`,
+    `Roles ${status.jobs_found.toLocaleString()}`,
+    status.analysis_mode === "full"
+      ? `Screened ${status.analyzed.toLocaleString()} / ${status.analyzed_total.toLocaleString()}`
+      : null,
+    status.board_errors
+      ? `${status.board_errors.toLocaleString()} board errors`
+      : null,
+    elapsed ? `Elapsed ${elapsed}` : null,
+  ].filter(Boolean).join(" · ")
+  const reason = scanReason(status)
 
   return (
     <section
-      className="rise rounded-[var(--radius-card)] border border-line bg-surface p-5"
+      className="rise rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(8,12,20,0.05)] sm:p-6"
     >
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-start gap-3">
           {status.state === "error" ? (
-            <X aria-hidden="true" className="size-4 text-danger" />
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-danger-bg text-danger">
+              <X aria-hidden="true" className="size-4" />
+            </span>
           ) : !running ? (
-            <CheckCircle2 aria-hidden="true" className="size-4 text-brand" />
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <CheckCircle2 aria-hidden="true" className="size-4" />
+            </span>
           ) : (
-            <Loader2
-              aria-hidden="true"
-              className="size-4 animate-spin text-brand"
-            />
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            </span>
           )}
-          <span aria-live="polite" className="text-sm font-semibold">
-            {status.message || "Working…"}
+            <div className="min-w-0">
+              <p aria-live="polite" className="truncate text-sm font-semibold text-text">
+                {status.message || "Working…"}
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-brand">
+            {progress}%
           </span>
+      </div>
+
+      <div className="mt-4">
+          <div
+            role="progressbar"
+            aria-label="Scan progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className="h-2 flex-1 overflow-hidden rounded-full bg-line-soft"
+            >
+            <div
+              className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+      </div>
+
+      {running && (
+        <div className="mt-3 space-y-1 text-xs text-muted">
+          <p>{details}</p>
+          <p>{reason}</p>
+          {status.board_error_details?.length ? (
+            <details className="pt-1">
+              <summary className="cursor-pointer text-text">
+                Show failed boards
+              </summary>
+              <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pl-4">
+                {status.board_error_details.map((failure) => (
+                  <li key={`${failure.ats}:${failure.company}`}>
+                    <span className="font-medium text-text">{failure.company}</span>
+                    <span> ({failure.ats}) — {failure.error || "Request failed"}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : status.board_errors ? (
+            <p>Board names will be available on the next scan.</p>
+          ) : null}
         </div>
-
-        <span className="font-mono text-sm tabular-nums text-muted">
-          {progress}%
-        </span>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-label="Scan progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress}
-        className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2"
-      >
-        <div
-          className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      {/*
-        Counters, not phases. Every posting now runs the whole pipeline on its
-        own, so there is no stage the scan is "in" — there is only how much has
-        been read and how much has been listed, both climbing at once.
-      */}
-      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line-soft pt-4 sm:grid-cols-4">
-        <Stat
-          label="Boards read"
-          value={`${status.companies_done.toLocaleString()} / ${status.companies_total.toLocaleString()}`}
-        />
-        <Stat label="Roles found" value={status.jobs_found.toLocaleString()} />
-        <Stat
-          label={status.analysis_mode === "fast" ? "Screening mode" : "AI screened"}
-          value={
-            status.analysis_mode === "fast" ? "Posting rules" : status.analyzed_total
-              ? `${status.analyzed.toLocaleString()} / ${status.analyzed_total.toLocaleString()}`
-              : "—"
-          }
-        />
-        <Stat
-          label="Listed below"
-          value={status.matches.toLocaleString()}
-          accent
-        />
-      </dl>
-
-      {status.state === "done" && status.matches === 0 && (
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          Read {status.boards_with_jobs.toLocaleString()} boards with listings;
-          {" "}{status.board_errors.toLocaleString()} boards were unavailable,
-          {" "}{status.title_matches.toLocaleString()} roles matched your
-          title filters, and {status.date_matches.toLocaleString()} were inside
-          the selected time window.
-        </p>
       )}
 
       {status.error && (
         <p
           role="alert"
-          className="mt-4 rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger"
+          className="mt-4 rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-xs leading-relaxed text-danger"
         >
           {status.error}
         </p>
       )}
     </section>
   )
+}
+
+function elapsedLabel(startedAt: string | null) {
+  if (!startedAt) return ""
+
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000))
+  const minutes = Math.floor(seconds / 60)
+
+  return minutes ? `${minutes}m ${seconds % 60}s` : `${seconds}s`
+}
+
+function scanReason(status: ScanStatus) {
+  if (status.phase === "screening") return "Finishing queued roles…"
+  if (status.board_errors) return "Some boards are slow or unavailable; the scan continues with the rest."
+  if (status.analysis_mode === "full") return "Local AI is screening each job description."
+  return "Waiting for public job boards to respond."
 }
 
 /*
@@ -116,28 +139,4 @@ function scanProgress(status: ScanStatus): number {
     : swept
 
   return Math.min(99, Math.round(swept * 0.7 + screened * 0.3))
-}
-
-function Stat({
-  label,
-  value,
-  accent = false,
-}: {
-  label: string
-  value: string
-  accent?: boolean
-}) {
-  return (
-    <div>
-      <dt className="label">{label}</dt>
-      <dd
-        className={cn(
-          "mt-1 font-mono text-sm tabular-nums",
-          accent && "font-semibold text-brand",
-        )}
-      >
-        {value}
-      </dd>
-    </div>
-  )
 }

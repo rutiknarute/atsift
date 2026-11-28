@@ -36,6 +36,20 @@ export function formatStamp(value: string | null): string {
   })
 }
 
+export function formatPostedAt(
+  value: string | null,
+  precision: "day" | "minute" | null | undefined = "minute",
+): string {
+  if (!value) return "—"
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "—"
+
+  return date.toLocaleString(undefined, precision === "day"
+    ? { month: "short", day: "numeric", year: "numeric" }
+    : { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+}
+
 export function formatWindow(hours: number): string {
   // "1 hour", not "1 hours" — the 1h window made the plural reachable.
   if (hours === 1) return "1 hour"

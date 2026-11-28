@@ -7,7 +7,10 @@ Thin by design: parse the request, call into the scanner, shape the response.
 from __future__ import annotations
 
 import time
-from functools import wraps
+import math
+import hmac
+import hashlib
+from functools import lru_cache, wraps
 from pathlib import Path
 
 from flask import Flask, jsonify, request
@@ -15,8 +18,14 @@ from flask import Flask, jsonify, request
 from scanner import status
 from scanner.analysis import normalize_job_analysis
 from scanner.boolean_search import ALL_CATEGORIES, ROLE_CATEGORY_LABELS
-from scanner.companies import dataset_summary
+from scanner.companies import dataset_summary, load_companies
+from scanner.ats import SUPPORTED_ATS, smartrecruiters
 from scanner.config import (
+    COMPANY_DATASETS,
+    COMPANY_DATASET_PATHS,
+    VIEWED_JOBS_PATH,
+    BRANDFETCH_LOGO_CACHE_PATH,
+    JOBS_STORE_PATH,
     DEFAULT_LOOKBACK_HOURS,
     LOOKBACK_OPTIONS,
     MAX_LOOKBACK_HOURS,
@@ -32,6 +41,11 @@ _SOURCE_DIR = Path(__file__).resolve().parent
 
 def _source_mtime() -> float:
     """Newest modification time across the scanner package."""
+    return _source_mtime_bucket(int(time.monotonic() // 5))
+
+
+@lru_cache(maxsize=1)
+def _source_mtime_bucket(bucket: int) -> float:
 
     try:
         return max(p.stat().st_mtime for p in _SOURCE_DIR.rglob("*.py"))
@@ -41,6 +55,36 @@ from scanner.dates import age_hours
 from scanner.locations import job_has_confirmed_us_location
 from scanner.logos import prepare_job_logos
 from scanner.store import load_jobs, load_viewed, mark_viewed
+
+
+def _file_signature(path) -> tuple:
+    try:
+        stat = path.stat()
+        return (str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    except FileNotFoundError:
+        return (str(path), 0, 0, 0)
+
+
+@lru_cache(maxsize=2)
+def _catalog_metadata(signature: tuple) -> dict:
+    datasets = dataset_summary()
+    return {
+        'datasets': datasets,
+        'catalog_total': len({
+            (company['ats'], company['slug'].casefold())
+            for dataset in datasets for company in load_companies(dataset['id'])
+        }),
+    }
+
+
+@lru_cache(maxsize=2)
+def _normalized_store(signature: tuple) -> dict:
+    """Normalize descriptions once per atomic store revision, not every poll."""
+    stored = load_jobs()
+    raw = stored.get("jobs")
+    records = raw if isinstance(raw, list) else []
+    records = [normalize_job_analysis(dict(job)) for job in records if isinstance(job, dict)]
+    return {**stored, "jobs": records}
 
 
 def require_token(view):
@@ -54,7 +98,7 @@ def require_token(view):
         header = request.headers.get("Authorization", "")
         supplied = header[7:].strip() if header.startswith("Bearer ") else ""
 
-        if supplied != SCANNER_API_TOKEN:
+        if not hmac.compare_digest(supplied, SCANNER_API_TOKEN):
             return jsonify({"error": "unauthorized"}), 401
 
         return view(*args, **kwargs)
@@ -64,6 +108,7 @@ def require_token(view):
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
     status.load_persisted()
 
@@ -105,13 +150,18 @@ def create_app() -> Flask:
     @app.get("/api/meta")
     @require_token
     def meta():
+        signature = tuple(
+            (key, _file_signature(COMPANY_DATASET_PATHS[key]), config['label'], config.get('description'))
+            for key, config in COMPANY_DATASETS.items() if config.get('selectable', True)
+        )
         return jsonify(
             {
                 "categories": [
                     {"id": c, "label": ROLE_CATEGORY_LABELS[c]}
                     for c in ALL_CATEGORIES
                 ],
-                "datasets": dataset_summary(),
+                **_catalog_metadata(signature),
+                "adapter_count": len(SUPPORTED_ATS),
                 "lookback_options": LOOKBACK_OPTIONS,
                 "default_lookback_hours": DEFAULT_LOOKBACK_HOURS,
                 "max_lookback_hours": MAX_LOOKBACK_HOURS,
@@ -126,9 +176,28 @@ def create_app() -> Flask:
     @app.get("/api/jobs")
     @require_token
     def jobs():
-        stored = load_jobs()
+        signature = _file_signature(JOBS_STORE_PATH)
+        # Store writes, Apply clicks, logo updates and filters invalidate the
+        # response immediately. A 30-second age tick refreshes unchanged jobs.
+        revision = (signature, _file_signature(VIEWED_JOBS_PATH),
+                    _file_signature(BRANDFETCH_LOGO_CACHE_PATH),
+                    request.query_string, int(time.time() // 30))
+        etag = hashlib.sha256(repr(revision).encode()).hexdigest()
+        if request.if_none_match.contains(etag):
+            response = app.response_class(status=304)
+            response.set_etag(etag)
+            response.headers['Cache-Control'] = 'private, no-cache'
+            return response
+        stored = _normalized_store(signature)
         viewed = load_viewed()
-        records = stored.get("jobs") or []
+        records = [dict(job) for job in stored.get("jobs", [])]
+
+        # Older stores may contain SmartRecruiters API refs as their job URL.
+        # Repair them at read time so users get a clickable public posting
+        # immediately, without needing to wait for another full scan.
+        for job in records:
+            if job.get("ats") == "smartrecruiters":
+                job["url"] = smartrecruiters.posting_url(job)
 
         # Ages in the store reflect scan time. Recompute them at request time
         # so a posting naturally ages out of the selected window. Old stored
@@ -136,7 +205,6 @@ def create_app() -> Flask:
         # upgrade fixes current results without waiting for another scan.
         for job in records:
             job["age_hours"] = age_hours(job.get("posted_at"))
-            normalize_job_analysis(job)
 
         records = [
             job for job in records if job_has_confirmed_us_location(job)
@@ -172,7 +240,7 @@ def create_app() -> Flask:
 
         prepare_job_logos(records)
 
-        return jsonify(
+        response = jsonify(
             {
                 "jobs": records,
                 "count": len(records),
@@ -181,11 +249,34 @@ def create_app() -> Flask:
                 "dataset": stored.get("dataset"),
             }
         )
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'private, no-cache'
+        return response
 
     @app.post("/api/scan")
     @require_token
     def scan():
-        payload = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"error": "request body must be a JSON object"}), 400
+        dataset = payload.get("dataset", "core")
+        if not isinstance(dataset, str) or dataset not in COMPANY_DATASETS or dataset == "plus":
+            return jsonify({"error": "unknown or unsupported scan catalog"}), 400
+        analysis_mode = payload.get("analysis_mode", "full")
+        if analysis_mode not in ("fast", "full"):
+            return jsonify({"error": "analysis_mode must be fast or full"}), 400
+        categories = payload.get("categories")
+        if categories is not None and (
+            not isinstance(categories, list) or not categories
+            or any(not isinstance(item, str) or item not in ALL_CATEGORIES for item in categories)
+        ):
+            return jsonify({"error": "categories must be a nonempty list of known role categories"}), 400
+        try:
+            hours = float(payload.get("lookback_hours", DEFAULT_LOOKBACK_HOURS))
+        except (TypeError, ValueError):
+            hours = math.nan
+        if not math.isfinite(hours) or not 0 < hours <= MAX_LOOKBACK_HOURS:
+            return jsonify({"error": f"lookback_hours must be between 0 and {MAX_LOOKBACK_HOURS}"}), 400
 
         started = start_scan_thread(
             lookback_hours=payload.get(
@@ -193,6 +284,7 @@ def create_app() -> Flask:
             ),
             dataset=payload.get("dataset", "core"),
             categories=payload.get("categories"),
+            analysis_mode=analysis_mode,
         )
 
         if not started:
@@ -210,10 +302,12 @@ def create_app() -> Flask:
     @app.post("/api/jobs/viewed")
     @require_token
     def viewed():
-        payload = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({"error": "request body must be a JSON object"}), 400
         uid = str(payload.get("uid") or "").strip()
 
-        if not uid:
+        if not uid or len(uid) > 1000:
             return jsonify({"error": "uid is required"}), 400
 
         return jsonify({"ok": True, "count": mark_viewed(uid)})

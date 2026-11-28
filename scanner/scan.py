@@ -21,10 +21,11 @@ drawn from are the same window, always.
 
 from __future__ import annotations
 
+import math
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from queue import Queue
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from queue import Full, Queue
 
 from scanner import status
 from scanner.analysis import fallback_analysis, get_job_analysis
@@ -36,7 +37,7 @@ from scanner.ats import (
     needs_hydration,
 )
 from scanner.boolean_search import ALL_CATEGORIES, title_categories
-from scanner.companies import load_companies, resolve_dataset
+from scanner.companies import interleave_by_provider, load_companies, resolve_dataset
 from scanner.config import (
     DEFAULT_LOOKBACK_HOURS,
     MAX_ANALYSIS_PER_SCAN,
@@ -45,7 +46,7 @@ from scanner.config import (
     USE_OLLAMA_ANALYSIS,
 )
 from scanner.dates import within_window
-from scanner.http import BoardUnavailable
+from scanner.http import BoardUnavailable, cancellation_scope
 from scanner.locations import job_has_confirmed_us_location, screen_location
 from scanner.store import (
     load_analysis_cache,
@@ -70,7 +71,7 @@ def clamp_lookback(value) -> float:
     except (TypeError, ValueError):
         return float(DEFAULT_LOOKBACK_HOURS)
 
-    if hours <= 0:
+    if not math.isfinite(hours) or hours <= 0:
         return float(DEFAULT_LOOKBACK_HOURS)
 
     return float(min(hours, MAX_LOOKBACK_HOURS))
@@ -81,18 +82,32 @@ def _scan_company(company: dict, lookback_hours: float, categories: list[str]):
 
     try:
         jobs = fetch_company(company)
-    except BoardUnavailable:
+    except BoardUnavailable as error:
+        status.record_board_error(company, error)
         return []
-    except Exception:
+    except Exception as error:
         # One malformed board must never take down the sweep.
+        status.record_board_error(company, error)
         return []
+
+    if jobs:
+        status.bump("boards_with_jobs")
 
     kept = []
 
     for job in jobs:
+        if status.cancelled():
+            break
         matched = title_categories(job.get("title"), categories)
 
         if not matched:
+            continue
+
+        status.bump("title_matches")
+
+        # Avoid detail requests for roles already known to be outside the US.
+        if (job.get("location_verdict") or screen_location(job.get("location"))) == "NON_US":
+            status.bump("non_us_jobs")
             continue
 
         if needs_hydration(job.get("ats")):
@@ -108,6 +123,8 @@ def _scan_company(company: dict, lookback_hours: float, categories: list[str]):
 
         if not within_window(job.get("posted_at"), lookback_hours):
             continue
+
+        status.bump("date_matches")
 
         job["categories"] = matched
         kept.append(job)
@@ -131,7 +148,7 @@ def _prepare_company(
     ready = []
 
     for job in _scan_company(company, lookback_hours, categories):
-        verdict = screen_location(job.get("location"))
+        verdict = job.get("location_verdict") or screen_location(job.get("location"))
 
         if verdict == "NON_US":
             continue
@@ -149,11 +166,18 @@ def _prepare_company(
     return ready
 
 
+def _prepare_cancellable(company, lookback_hours, categories):
+    with cancellation_scope(status.cancel_event):
+        return _prepare_company(company, lookback_hours, categories)
+
+
 def run_scan(
     *,
     lookback_hours: float = DEFAULT_LOOKBACK_HOURS,
     dataset: str = "core",
     categories: list[str] | None = None,
+    analysis_mode: str = "full",
+    _preserve_cancel: bool = False,
 ) -> dict:
     """Run one full sweep. Returns the result summary."""
 
@@ -162,16 +186,19 @@ def run_scan(
     wanted = [c for c in (categories or ALL_CATEGORIES) if c in ALL_CATEGORIES]
     wanted = wanted or list(ALL_CATEGORIES)
 
-    companies = load_companies(dataset)
+    companies = interleave_by_provider(load_companies(dataset))
 
     status.start(
         lookback_hours=lookback_hours,
         dataset=dataset,
         companies_total=len(companies),
+        reset_cancel=not _preserve_cancel,
     )
 
+    use_analysis = USE_OLLAMA_ANALYSIS and analysis_mode != "fast"
+    status.update(analysis_mode=analysis_mode)
     listed: list[dict] = []
-    queue: Queue = Queue()
+    queue: Queue = Queue(maxsize=max(64, MAX_WORKERS * 4))
     listed_lock = threading.Lock()
     cache = load_analysis_cache()
 
@@ -204,7 +231,7 @@ def run_scan(
                     or analyzed < MAX_ANALYSIS_PER_SCAN
                 )
 
-                if USE_OLLAMA_ANALYSIS and budget_left:
+                if use_analysis and budget_left:
                     try:
                         job["analysis"] = get_job_analysis(job, cache)
                     except Exception:
@@ -222,23 +249,33 @@ def run_scan(
 
             with listed_lock:
                 listed.append(job)
-                listed.sort(key=lambda item: item.get("age_hours") or 1e9)
-                snapshot = list(listed)
+                match_count = len(listed)
 
-            status.update(matches=len(snapshot))
+            status.update(matches=match_count)
 
             now = time.monotonic()
 
             if now - published_at >= PUBLISH_EVERY_SECONDS:
                 published_at = now
+                with listed_lock:
+                    snapshot = sorted(listed, key=_age_key)
                 save_jobs(
                     snapshot,
                     lookback_hours=lookback_hours,
                     dataset=dataset,
                 )
 
+    screening_errors: list[Exception] = []
+
+    def guarded_screen():
+        try:
+            screen_queued()
+        except Exception as error:
+            screening_errors.append(error)
+            status.request_cancel()
+
     screener = threading.Thread(
-        target=screen_queued,
+        target=guarded_screen,
         daemon=True,
         name="job-screening",
     )
@@ -249,49 +286,61 @@ def run_scan(
 
         try:
             with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-                futures = [
-                    pool.submit(
-                        _prepare_company,
-                        company,
-                        lookback_hours,
-                        wanted,
-                    )
-                    for company in companies
-                ]
+                remaining = iter(companies)
+                futures = set()
 
-                for future in as_completed(futures):
-                    if status.cancelled():
-                        for pending in futures:
-                            pending.cancel()
-                        break
+                def fill_workers():
+                    while len(futures) < MAX_WORKERS * 2 and not status.cancelled():
+                        company = next(remaining, None)
+                        if company is None:
+                            break
+                        futures.add(pool.submit(_prepare_cancellable, company, lookback_hours, wanted))
 
-                    status.bump("companies_done")
-
-                    try:
-                        found = future.result() or []
-                    except Exception:
-                        # One malformed board must never stop the sweep.
-                        found = []
-
-                    for job in found:
-                        uid = job.get("uid")
-
-                        if uid in seen:
-                            continue
-
-                        seen.add(uid)
-                        status.bump("jobs_found")
-
-                        if job.get("description"):
-                            status.bump("analyzed_total")
-
-                        queue.put(job)
+                fill_workers()
+                while futures and not status.cancelled():
+                    completed, futures = wait(futures, timeout=0.2, return_when=FIRST_COMPLETED)
+                    for future in completed:
+                        status.bump("companies_done")
+                        try:
+                            found = future.result() or []
+                        except Exception:
+                            found = []
+                        for job in found:
+                            uid = job.get("uid")
+                            if not uid or uid in seen or status.cancelled():
+                                continue
+                            seen.add(uid)
+                            status.bump("jobs_found")
+                            if job.get("description"):
+                                status.bump("analyzed_total")
+                            while not status.cancelled():
+                                if not screener.is_alive():
+                                    raise RuntimeError("Job screening stopped unexpectedly")
+                                try:
+                                    queue.put(job, timeout=0.2)
+                                    break
+                                except Full:
+                                    continue
+                    fill_workers()
+                for future in futures:
+                    future.cancel()
         finally:
+            if not status.cancelled():
+                status.update(phase="screening", message="Boards checked. Finishing queued job screening…")
             # Always release the screening thread, even on cancel or failure,
             # and let it finish the postings already queued.
-            queue.put(_DONE)
+            while screener.is_alive():
+                try:
+                    queue.put(_DONE, timeout=0.2)
+                    break
+                except Full:
+                    continue
             screener.join()
 
+        if screening_errors:
+            raise RuntimeError(f"Job screening failed: {screening_errors[0]}") from screening_errors[0]
+        if (dataset == "ibm" or dataset.startswith("ibm_")) and not status.cancelled() and status.snapshot().get("board_errors"):
+            raise RuntimeError("IBM's complete board could not be verified. Retry the scan.")
         save_analysis_cache(cache)
 
         with listed_lock:
@@ -319,6 +368,11 @@ def run_scan(
     except Exception as error:
         status.finish(message="Scan failed.", error=str(error))
         raise
+
+
+def _age_key(job: dict) -> float:
+    age = job.get("age_hours")
+    return age if age is not None else math.inf
 
 
 def _confirmed(
@@ -355,18 +409,29 @@ def _confirmed(
     confirmed = [
         job for job in ready if job_has_confirmed_us_location(job)
     ]
-    confirmed.sort(key=lambda job: job.get("age_hours") or 1e9)
+    confirmed.sort(key=_age_key)
 
     return confirmed
 
 
 def _summary(jobs, lookback_hours, dataset, *, cancelled: bool = False) -> dict:
-    return {
+    summary = {
         "count": len(jobs),
         "lookback_hours": lookback_hours,
         "dataset": dataset,
         "cancelled": cancelled,
     }
+    summary.update({
+        key: status.snapshot().get(key, 0)
+        for key in (
+            "boards_with_jobs",
+            "board_errors",
+            "title_matches",
+            "non_us_jobs",
+            "date_matches",
+        )
+    })
+    return summary
 
 
 def start_scan_thread(**kwargs) -> bool:
@@ -381,6 +446,7 @@ def start_scan_thread(**kwargs) -> bool:
         # Mark it running here, synchronously. The caller gets the status back
         # in the same response, and a UI that polls immediately never sees a
         # stale "idle" for a scan that has in fact started.
+        status.cancel_event.clear()
         status.update(
             state="running",
             phase="starting",
@@ -391,15 +457,19 @@ def start_scan_thread(**kwargs) -> bool:
 
         def target():
             try:
-                run_scan(**kwargs)
-            except Exception:
-                pass
+                run_scan(**kwargs, _preserve_cancel=True)
+            except Exception as error:
+                status.finish(message="Scan failed.", error=str(error))
 
         _scan_thread = threading.Thread(
             target=target,
             name="scan",
             daemon=True,
         )
-        _scan_thread.start()
+        try:
+            _scan_thread.start()
+        except RuntimeError as error:
+            status.finish(message="Could not start scan.", error=str(error))
+            raise
 
         return True

@@ -6,7 +6,7 @@ import { ApplyButton } from "@/components/ui/apply-button"
 import { JobDialog } from "@/components/ui/job-dialog"
 
 import { LogoTile } from "@/components/brand"
-import { formatAge, formatStamp } from "@/lib/utils"
+import { formatAge, formatPostedAt } from "@/lib/utils"
 import type { Job } from "@/lib/types"
 
 export function ForMeView({ jobs, onApply, loading = false, source }: { jobs: Job[]; onApply: (uid: string) => void; loading?: boolean; source: "scanner" | "snapshot" }) {
@@ -78,7 +78,7 @@ export function ForMeView({ jobs, onApply, loading = false, source }: { jobs: Jo
                 </div>
                 <p className="flex min-w-0 items-center gap-1.5 truncate text-sm text-muted">
                   <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-faint" />
-                  <span className="truncate">{job.location || "Location not listed"}</span>
+                  <span className="truncate">{job.location || "—"}</span>
                 </p>
                 <span className="text-sm text-muted">{formatAge(job.age_hours)}</span>
                 </button>
@@ -115,12 +115,12 @@ export function ForMeView({ jobs, onApply, loading = false, source }: { jobs: Jo
             </div>
 
             <dl className="mt-6 grid grid-cols-2 gap-3">
-              <Detail label="Posted" value={formatStamp(selectedJob.posted_at)} />
-              <Detail label="Location" value={selectedJob.location || "Not listed"} />
+              <Detail label="Posted" value={formatPostedAt(selectedJob.posted_at, selectedJob.posted_at_precision)} />
+              <Detail label="Location" value={selectedJob.location || "—"} />
               <Detail label="Role" value={selectedJob.title} />
               <Detail label="Source" value={selectedJob.ats} />
-              <Detail label="Team" value={selectedJob.team || "Not listed"} />
-              <Detail label="Experience" value={selectedJob.analysis?.experience_years || "Not listed"} />
+              <Detail label="Team" value={selectedJob.team || "—"} />
+              <Detail label="Experience" value={selectedJob.analysis?.experience_years || "—"} />
             </dl>
 
             {selectedJob.analysis && (
@@ -130,7 +130,7 @@ export function ForMeView({ jobs, onApply, loading = false, source }: { jobs: Jo
                   <Detail label="US location" value={selectedJob.analysis.us_location_eligible} />
                   <Detail label="OPT eligibility" value={selectedJob.analysis.opt_eligible} />
                   <Detail label="Degree" value={selectedJob.analysis.degree} />
-                  <Detail label="Salary" value={selectedJob.analysis.salary || "Not listed"} />
+                  <Detail label="Salary" value={selectedJob.analysis.salary || "—"} />
                   <Detail label="Qualifications" value={selectedJob.analysis.qualifications} />
                   <Detail label="Eligibility" value={selectedJob.analysis.eligibility} />
                   <Detail label="Skills" value={selectedJob.analysis.key_tech_skills?.join(", ")} />
@@ -159,7 +159,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
       <dt className="label">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-medium text-text">{value || "Not listed"}</dd>
+    <dd className="mt-1 break-words text-sm font-medium text-text">{value || "—"}</dd>
     </div>
   )
 }

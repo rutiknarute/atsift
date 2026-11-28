@@ -262,6 +262,16 @@ export function experienceLabel(analysis?: JobAnalysis): string {
 
     if (values.length === 0) continue
 
+    if (/\bestimated\b/i.test(text)) {
+      const estimated = text.match(
+        /estimated\s+(\d+(?:\.\d+)?)\s+years?/i,
+      )
+
+      if (estimated) {
+        return `${estimated[1]} year${Number(estimated[1]) === 1 ? "" : "s"}`
+      }
+    }
+
     // `valuesInText` already resolves optional clauses and `or` alternatives,
     // so trust its floor and only borrow the wording from the match it came
     // from — a range stays a range, a "5+" stays open-ended.

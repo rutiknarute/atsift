@@ -16,27 +16,66 @@ DATA_DIR = BASE_DIR / "data"
 
 # --- Company catalogs -------------------------------------------------------
 #
-# There are three active scan catalogs, split by board type: the original six
+# The primary catalogs are split by board type: the original six
 # reusable platforms, the larger enterprise multi-tenant platforms, and
-# dedicated company-specific board APIs. Curated submissions, imported
+# readable official company career-site feeds. Curated submissions, imported
 # references, and unresolved rows remain available as hidden provenance
-# ledgers, but do not clutter the scan selector.
+# ledgers. Dream holds the user's selected companies, including IBM's
+# combined retrieval adapter.
 
 COMPANY_DATASETS = {
     "core": {
         "filename": "companies_core_ats.csv",
-        "label": "Core ATS boards · Ashby, Greenhouse, Lever, SmartRecruiters, Workable & Rippling",
+        "label": "Core ATS",
         "selectable": True,
     },
     "enterprise": {
         "filename": "companies_enterprise_ats.csv",
-        "label": "Enterprise ATS boards · Workday, iCIMS, Oracle & more",
+        "label": "Enterprise ATS",
         "selectable": True,
     },
     "direct": {
         "filename": "companies_direct.csv",
-        "label": "Company-owned career sites",
+        "label": "Official Careers",
+        "description": "First-party career pages and their verified public listing feeds for the requested employer set.",
+        "selectable": False,
+    },
+    "official_expanded": {
+        "filename": "companies_official_expanded.csv",
+        "label": "Official Careers · All",
+        "description": "The broader official-careers catalog retained from the earlier employer batches.",
+        "selectable": False,
+    },
+    "top": {
+        "filename": "companies_top.csv",
+        "label": "Top",
+        "description": "Merged official-careers catalog containing the canonical and broader retained company feeds.",
         "selectable": True,
+    },
+    "top2": {
+        "filename": "companies_top2.csv",
+        "label": "Top 2",
+        "description": "Verified official-careers feeds from the latest employer batch.",
+        "selectable": True,
+    },
+    "dream": {
+        "filename": "companies_dream.csv",
+        "label": "Dream",
+        "description": "IBM, Morgan Stanley, JPMorganChase, Goldman Sachs, Salesforce, Databricks, Cloudflare, Qualcomm and Intel.",
+        "selectable": True,
+    },
+    "expanded": {
+        "filename": "companies_expanded.csv",
+        "label": "Expanded companies · retired/untrusted provenance",
+        "description": "Retained on disk for audit history only; intentionally excluded from the scan catalog.",
+        "selectable": False,
+    },
+    "ibm": {
+        "filename": "companies_ibm.csv",
+        "label": "IBM Jobs",
+        "description": "Runs every IBM retrieval method and merges every posting any of them found.",
+        "ibm_method": "combined",
+        "selectable": False,
     },
     "priority": {
         "filename": "companies_priority.csv",
@@ -80,14 +119,23 @@ BRANDFETCH_LOGO_CACHE_PATH = DATA_DIR / "brandfetch_logo_cache.json"
 # on a schedule wants to see only what landed since the last one, and a 6-hour
 # floor re-screens hours of postings that were already read.
 
-LOOKBACK_OPTIONS = [1, 2, 4, 6, 12, 24, 48, 72]
+LOOKBACK_OPTIONS = [1, 2, 4, 6, 12, 24, 48, 72, 96, 120, 144, 168]
 DEFAULT_LOOKBACK_HOURS = 24
-MAX_LOOKBACK_HOURS = 72
+MAX_LOOKBACK_HOURS = 168  # 7 days
 
 # --- Concurrency and HTTP ---------------------------------------------------
 
-MAX_WORKERS = int(os.getenv("SCAN_MAX_WORKERS", "24"))
-REQUEST_TIMEOUT = 15
+def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        value = default
+    return max(minimum, min(value, maximum))
+
+
+MAX_WORKERS = _bounded_int("SCAN_MAX_WORKERS", 48, 1, 128)
+REQUEST_TIMEOUT = _bounded_int("SCAN_REQUEST_TIMEOUT", 15, 1, 120)
+REQUEST_CONNECT_TIMEOUT = _bounded_int("SCAN_CONNECT_TIMEOUT", 5, 1, 30)
 RETRY_TOTAL = 2
 RETRY_BACKOFF = 0.4
 USER_AGENT = "ATSift/2.0 (+job board scanner)"

@@ -9,10 +9,11 @@ adapter therefore hydrates only title-matched jobs, just like Rippling.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
-from scanner.http import BoardUnavailable, fetch_text
+from scanner.http import BoardUnavailable, fetch_json, fetch_text
 from scanner.records import make_job
 
 PAGE_LIMIT = 25
@@ -153,6 +154,81 @@ def _base_url(value: str) -> str:
     return base
 
 
+UNIFIED_PASSES = 3
+
+
+def _unified_date(value) -> str | None:
+    """'11/17/26' -> '2026-11-17'."""
+    try:
+        return datetime.strptime(str(value or "").strip(), "%m/%d/%y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def _unified_page(base: str, page: int) -> tuple[list, int | None]:
+    payload = fetch_json(
+        f"{base}/services/recruiting/v1/jobs",
+        method="POST",
+        json_body={"keywords": "", "locale": "en_US", "location": "",
+                   "pageNumber": page, "sortBy": "recent"},
+        headers={"Content-Type": "application/json"},
+    )
+    results = payload.get("jobSearchResult") if isinstance(payload, dict) else None
+    if not isinstance(results, list):
+        raise BoardUnavailable("SuccessFactors unified search changed shape")
+    total = payload.get("totalJobs")
+    return results, total if isinstance(total, int) else None
+
+
+def _fetch_unified(company: dict, base: str) -> list[dict]:
+    """
+    Read the JSON search behind SuccessFactors' browser-rendered layout.
+
+    Its ordering is not stable between requests: consecutive pages overlap and
+    skip postings. So every pass reads through to the empty page, and passes
+    repeat until the reported total has been collected.
+    """
+    records: dict[str, dict] = {}
+    total = None
+
+    for sweep in range(UNIFIED_PASSES):
+        for page in range(MAX_PAGES):
+            try:
+                results, reported = _unified_page(base, page)
+            except BoardUnavailable as error:
+                if not records:
+                    raise BoardUnavailable(
+                        "Career site no longer serves a readable SuccessFactors job search"
+                    ) from error
+                break
+            total = reported if reported is not None else total
+            if not results:
+                break
+            for item in results:
+                job = item.get("response") if isinstance(item, dict) else None
+                if not isinstance(job, dict) or not job.get("id"):
+                    continue
+                job_id = str(job["id"])
+                if job_id in records:
+                    continue
+                url_title = str(job.get("unifiedUrlTitle") or job.get("urlTitle") or "job")
+                places = job.get("jobLocationShort") or []
+                records[job_id] = make_job(
+                    ats="successfactors",
+                    company=company["name"],
+                    company_slug=company["slug"],
+                    job_id=job_id,
+                    title=str(job.get("unifiedStandardTitle") or "").strip(),
+                    url=f"{base}/job/{url_title}/{job_id}-en_US/",
+                    location="; ".join(str(place).strip() for place in places if str(place).strip()),
+                    posted_at=_unified_date(job.get("unifiedStandardStart")),
+                )
+        if total is None or len(records) >= total:
+            break
+
+    return list(records.values())
+
+
 def fetch(company: dict) -> list[dict]:
     base = _base_url(company["slug"])
     records: list[dict] = []
@@ -174,6 +250,12 @@ def fetch(company: dict) -> list[dict]:
         parser.feed(document)
 
         if not parser.rows:
+            # A first page with no result table is not an empty board. Newer
+            # SuccessFactors sites ("unified" search, e.g. American Airlines)
+            # render results in the browser from a JSON endpoint; a site that
+            # has neither has left the platform (SAP's own careers site did).
+            if not records and not any(marker in document.casefold() for marker in ('searchresultsshell', 'id="searchresults"')):
+                return _fetch_unified(company, base)
             break
 
         new_jobs = 0
@@ -227,7 +309,11 @@ def hydrate(job: dict) -> dict | None:
     parser = _DetailParser()
     parser.feed(document)
 
-    if not parser.date_posted:
+    # Unified-search rows already carry their date from the list API, and
+    # their detail pages do not repeat it.
+    posted = parser.date_posted or job.get("posted_at")
+
+    if not posted:
         return None
 
     return make_job(
@@ -239,7 +325,7 @@ def hydrate(job: dict) -> dict | None:
         url=job["url"],
         location=job.get("location", ""),
         team=job.get("team", ""),
-        posted_at=parser.date_posted,
+        posted_at=posted,
         description=parser.description,
         categories=job.get("categories", []),
     )

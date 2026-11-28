@@ -1,0 +1,36 @@
+name,ats,slug,source_url
+IBM,ibm,ibm,https://www.ibm.com/careers/search
+Morgan Stanley,workday,https://ms.wd5.myworkdayjobs.com/External,https://www.morganstanley.com/people-opportunities
+JPMorganChase,oracle,https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001,https://www.jpmorganchase.com/careers
+Salesforce,workday,https://salesforce.wd12.myworkdayjobs.com/External_Career_Site,https://careers.salesforce.com/en/jobs/
+Databricks,greenhouse,databricks,https://www.databricks.com/company/careers/open-positions
+Cloudflare,greenhouse,cloudflare,https://job-boards.greenhouse.io/cloudflare
+Qualcomm,eightfold,https://careers.qualcomm.com,https://careers.qualcomm.com/careers
+Intel,workday,https://intel.wd1.myworkdayjobs.com/External,https://jobs.intel.com/en/
+Goldman Sachs,oracle,https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring,https://www.goldmansachs.com/careers
+Intuit,sitemap_jobs,https://jobs.intuit.com,https://jobs.intuit.com/
+CrowdStrike,workday,https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers,https://www.crowdstrike.com/careers/
+Scale AI,greenhouse,scaleai,https://scale.com/careers
+Applied Materials,workday,https://amat.wd1.myworkdayjobs.com/external,https://www.appliedmaterials.com/us/en/careers.html
+Datadog,greenhouse,datadog,https://careers.datadoghq.com/
+Fortinet,oracle,https://edel.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001,https://www.fortinet.com/corporate/careers
+ASML,asml,asml_job_search,https://www.asml.com/en/careers/find-your-job/
+Plaid,ashby,plaid,https://plaid.com/careers/
+Asana,greenhouse,asana,https://asana.com/jobs
+Spotify,lever,spotify,https://www.lifeatspotify.com/jobs
+Walmart Global Tech,walmart_global_tech,https://walmart.wd504.myworkdayjobs.com/WalmartExternal,https://tech.walmart.com/content/walmart-global-tech/us/en/careers.html
+GitHub,jibe,https://githubinc.jibeapply.com,https://githubinc.jibeapply.com/jobs/
+Zscaler,greenhouse,zscaler,https://www.zscaler.com/careers
+BlackRock,workday,https://blackrock.wd1.myworkdayjobs.com/blackrock_professional,https://www.blackrock.com/corporate/careers
+Red Hat,workday,https://redhat.wd5.myworkdayjobs.com/jobs,https://www.redhat.com/en/jobs
+Slack,workday,https://salesforce.wd12.myworkdayjobs.com/slack,https://slack.com/careers
+Citrix,workday,https://tibco.wd5.myworkdayjobs.com/Cloud_Software_Group,https://www.citrix.com/careers/
+Twilio,greenhouse,twilio,https://www.twilio.com/company/jobs
+Riot Games,greenhouse,riotgames,https://www.riotgames.com/en/work-with-us
+Affirm,greenhouse,affirm,https://www.affirm.com/careers
+Klarna,deel,klarna,https://www.klarna.com/careers/
+Fidelity Investments,workday,https://fmr.wd1.myworkdayjobs.com/fidelitycareers,https://jobs.fidelity.com/
+Lucid Motors,greenhouse,lucidmotors,https://www.lucidmotors.com/careers
+Rivian,jibe,https://careers.rivian.com,https://careers.rivian.com
+Mastercard,workday,https://mastercard.wd1.myworkdayjobs.com/CorporateCareers,https://www.mastercard.com/us/en/ careers.html
+"Reddit, Inc.",greenhouse,reddit,https://redditinc.com/careers

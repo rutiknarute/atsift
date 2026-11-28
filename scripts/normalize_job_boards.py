@@ -57,10 +57,10 @@ OVERRIDES = {
             "CandidateExperience/en/sites/careers"
         ),
     ),
-    # hdpc.fa.us2.oraclecloud.com is HDFC Bank's lateral-hiring tenant; the
-    # source row's "Home Depot" label is incorrect.
-    "Home Depot": (
-        "HDFC Bank",
+    # The live tenant and requisition 159788 identify Goldman Sachs; earlier
+    # Home Depot/HDFC labels were both incorrect.
+    "Goldman Sachs": (
+        "Goldman Sachs",
         "oracle",
         (
             "https://hdpc.fa.us2.oraclecloud.com/hcmUI/"
@@ -74,11 +74,6 @@ OVERRIDES = {
             "https://jpmc.fa.oraclecloud.com/hcmUI/"
             "CandidateExperience/en/sites/CX_1001"
         ),
-    ),
-    "CVS Health": (
-        "CVS Health",
-        "workday",
-        "https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers",
     ),
     "Walmart": (
         "Walmart",

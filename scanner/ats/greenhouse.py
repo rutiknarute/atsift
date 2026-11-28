@@ -43,11 +43,9 @@ def fetch(company: dict) -> list[dict]:
                 location=location_name(job.get("location")),
                 team=department_names(job.get("departments")),
                 # `updated_at` changes for edits and would make an old role
-                # look newly published. Greenhouse exposes first_published on
-                # current board payloads; created_at is the safe fallback.
+                # look newly published. Never use it as a posting date.
                 posted_at=job.get("first_published")
-                or job.get("created_at")
-                or job.get("updated_at"),
+                or job.get("created_at"),
                 description=strip_html(job.get("content")),
             )
         )

@@ -273,6 +273,13 @@ def production_exclusion(name: str, host: str) -> str:
 
     lowered = host.casefold()
 
+    if lowered in {
+        "careers-uber.icims.com",
+        "external-uber.icims.com",
+        "university-uber.icims.com",
+    }:
+        return "migrated to Oracle Recruiting"
+
     if any(
         marker in lowered
         for marker in (

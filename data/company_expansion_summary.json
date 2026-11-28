@@ -1,0 +1,21 @@
+{
+  "verified_additional_companies": 13717,
+  "by_ats": {
+    "ashby": 10,
+    "greenhouse": 13,
+    "join": 13615,
+    "lever": 13,
+    "rippling": 2,
+    "smartrecruiters": 17,
+    "workable": 12,
+    "workday": 35
+  },
+  "join_checks": {
+    "live": 23226,
+    "unconfirmed": 126
+  },
+  "join_live_with_listings": 13615,
+  "unique_live_join_tenants": 23226,
+  "generated_at": "2026-09-13T02:04:40.519221+00:00",
+  "policy": "JOIN tenants must match the requested domain and expose at least one listing in validation; other promoted boards must return real postings. Canonical company names and ATS/slug keys exclude existing catalogs. This establishes listing availability, not current US vacancies or global brand recognition."
+}

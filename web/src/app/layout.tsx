@@ -1,23 +1,29 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google"
+import localFont from "next/font/local"
 
 import "./globals.css"
 
-const inter = Inter({
+// Bundle fonts so builds do not depend on Google Fonts URLs or availability.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 })
 
-const interTight = Inter_Tight({
+const interTight = localFont({
+  src: "./fonts/inter-tight-latin.woff2",
   variable: "--font-inter-tight",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: "500 800",
+  display: "swap",
 })
 
-const monoLabel = JetBrains_Mono({
+const monoLabel = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-mono-label",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400 500",
+  display: "swap",
+  adjustFontFallback: false,
 })
 
 export const metadata: Metadata = {

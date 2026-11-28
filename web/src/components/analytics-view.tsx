@@ -2,21 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-const HISTORY_KEY = "atsift.application-history"
-
-type ApplicationEvent = {
-  uid: string
-  appliedAt: string
-  title?: string
-  company?: string
-  categories?: string[]
-}
+import { readHistory, type ApplicationEvent } from "@/lib/application-history"
 
 const ROLE_LABELS: Record<string, string> = {
   software: "Software",
   ai_ml: "AI / ML",
   data_engineer: "Data Engineer",
-  data_analyst: "Data Analyst",
   new_grad: "New Grad",
   gtm: "GTM",
 }
@@ -25,39 +16,10 @@ function dayKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
 
-function readHistory(): ApplicationEvent[] {
-  try {
-    const data: unknown = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]")
-    if (!Array.isArray(data)) return []
-    return data.filter((event): event is ApplicationEvent => event && typeof event.uid === "string" &&
-      typeof event.appliedAt === "string" && Number.isFinite(Date.parse(event.appliedAt)) &&
-      (event.title === undefined || typeof event.title === "string") &&
-      (event.company === undefined || typeof event.company === "string") &&
-      (event.categories === undefined || (Array.isArray(event.categories) && event.categories.every((category: unknown) => typeof category === "string"))))
-  } catch { return [] }
-}
-
 function formatDay(value: string) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
     new Date(`${value}T12:00:00`),
   )
-}
-
-export function recordApplication(
-  uid: string,
-  metadata?: { title?: string; company?: string; categories?: string[] },
-) {
-  try {
-    const current = readHistory()
-    if (current.some((event) => event.uid === uid)) return
-    localStorage.setItem(HISTORY_KEY, JSON.stringify([
-      ...current,
-      { uid, appliedAt: new Date().toISOString(), ...metadata },
-    ]))
-    window.dispatchEvent(new Event("atsift:applications"))
-  } catch {
-    // Local analytics should never interfere with applying to a job.
-  }
 }
 
 export function AnalyticsView() {

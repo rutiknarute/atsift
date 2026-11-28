@@ -4,7 +4,7 @@
 
 **Pick a timeframe. Hit run. Get the jobs that are still worth applying to.**
 
-A job-board scanner that sweeps 26,156 public career boards, keeps only the
+A job-board scanner that sweeps 41,001 public career boards, keeps only the
 roles posted inside the window you chose, and tells you before you click
 whether the job is actually US-based and whether it will take an F-1/OPT
 candidate.
@@ -18,6 +18,24 @@ postings, so you can use the whole interface without a scanner behind it.
 </div>
 
 ---
+
+## Latest expansion and performance update
+
+The scanner now offers **41,001 boards**, including **13,717 additional verified
+company entries with positive listing evidence**. The former **Expanded companies** catalog is retired from the
+scan selector because its coverage was not reliable enough for production use.
+and familiar employers such as Samsung Electronics, Toyota, Miele, Tencent,
+and Booking Holdings. Most added companies are smaller international employers;
+US eligibility is still checked per job.
+
+**Fast · posting rules** skips the local AI queue, with **Full · local AI
+analysis** available when needed. Bounded scheduling, fewer disk writes, cached
+result normalization, and lighter UI rendering reduce scan and browsing overhead.
+A controlled 2,000-board/8,000-record benchmark ran **7.33× faster**; actual ATS
+response times still determine live scan speed.
+
+See [the expansion evidence, benchmark, and rebuild commands](docs/expansion-and-performance.md).
+The project history below describes the earlier 26,148-board implementation.
 
 ## Why I built this
 
@@ -46,10 +64,10 @@ I tried. Here's where the big boards fall down for this specific problem:
 
 | | LinkedIn / Indeed | ATSift |
 |---|---|---|
-| **How fresh?** | "Past 24 hours" is a filter on a stale index. Reposts and ghost jobs sit at the top. | The window *is* the scan. It reads the boards live and only keeps what was posted inside 1–72 hours. |
+| **How fresh?** | "Past 24 hours" is a filter on a stale index. Reposts and ghost jobs sit at the top. | The window *is* the scan. It reads the boards live and only keeps what was posted inside 1 hour to 7 days. |
 | **Where's the job really?** | Whatever the recruiter typed. "Remote" means nothing. | Every posting gets a location screen, and the ambiguous ones go to a model that reads the description. |
 | **Will it take OPT?** | Not a filter that exists. You find out at the end of the form. | Citizenship / clearance / green-card / no-sponsorship clauses are pulled out of the text and shown as one red line on the card. |
-| **Coverage** | Only what companies chose to syndicate — and plenty don't. | Goes straight to the source: 26,156 boards across 15 live ATS/API adapters. |
+| **Coverage** | Only what companies chose to syndicate — and plenty don't. | Goes straight to the source: 26,148 boards across 16 live ATS/API adapters. |
 | **Seniority noise** | "Entry level" returns roles asking for 8 years. | Senior / staff / principal / lead / manager / director titles are excluded before anything is even read, and the years-of-experience line is extracted so you can filter on it. |
 
 The honest summary: the big boards are a **search engine over an index**.
@@ -69,9 +87,9 @@ and will take me?" across thousands of companies instead of twenty — fast
 enough to run before work, and cheap enough that I'd actually keep running it.
 
 **Action** —
-- Built a Python scanner with one adapter per ATS/API family (15 of them), reading the
+- Built a Python scanner with one adapter per ATS/API family (16 of them), reading the
   same public JSON endpoints the companies' own career pages use.
-- Assembled and cleaned a catalog of **26,156 boards** — deduplicated by
+- Assembled and cleaned a catalog of **26,148 boards** — deduplicated by
   ATS + slug and live-checked against each public hiring source. U.S. location
   is evaluated per posting rather than assumed from the company name.
 - Wrote a boolean title filter (category keywords AND NOT seniority terms) so
@@ -101,7 +119,7 @@ on its own**. Nothing waits for the catalog to finish.
 
 ```
 fetch board → title match → time window → location screen → fetch JD → LLM → listed
-   26,156      keywords,      6–72h        regex, free      only for   only for
+   26,148      keywords,      6–72h        regex, free      only for   only for
    boards      minus senior                                 survivors  survivors
 ```
 
@@ -148,7 +166,7 @@ roles the current scan actually found — it can't invent a job.
 Ask it things like:
 
 - *"Entry-level React roles from the last day"*
-- *"Data analyst jobs that don't block OPT"*
+- *"Data engineer jobs that don't block OPT"*
 - *"AI/ML roles needing under 2 years"*
 
 It answers in plain English and links straight to the posting. It exists
@@ -179,12 +197,10 @@ a single-consumer queue for screening (the local model is one resource), Ollama
 **Dashboard** — Next.js 16 (App Router, Turbopack), React 19, TypeScript,
 Tailwind CSS v4, Vercel AI SDK for the streaming chat.
 
-**Auth** — one account. Password stored only as an scrypt hash, session in a
-signed HTTP-only cookie, gated by `proxy.ts` (Next 16's replacement for
-`middleware.ts`). Anyone else who lands on the login page can request access,
-which emails me through Resend.
+**Access** — no login. The dashboard opens directly; anyone who can reach the
+URL can browse results, start scans, and use the Scout.
 
-**Tests** — 81 backend tests covering the boolean search, the date window, each
+**Tests** — 85 backend tests covering the boolean search, the date window, each
 ATS adapter, location screening, experience extraction, and the incremental
 publishing behaviour.
 
@@ -193,10 +209,15 @@ publishing behaviour.
 ### 1. The scanner
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ollama pull llama3.2:3b
-python3 app.py                 # http://127.0.0.1:5057
+python app.py                  # http://127.0.0.1:5057
 ```
+
+Keep Ollama running while scanning. If the Ollama desktop app is not running,
+start its server in another terminal with `ollama serve`.
 
 > Port 5057 and not Flask's usual 5000 on purpose: on macOS, AirPlay Receiver
 > binds 5000 and answers `403`, which looks *exactly* like a dead scanner to
@@ -221,6 +242,9 @@ npm install
 npm run dev                    # http://localhost:3000
 ```
 
+Run the backend and dashboard in separate terminals, then open
+`http://localhost:3000`.
+
 `web/.env.local`:
 
 ```
@@ -229,22 +253,19 @@ SCANNER_API_TOKEN=<same value as the scanner's>
 OPENROUTER_API_KEY=<key>
 OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct
 LOGO_DEV_PUBLISHABLE_KEY=<public Logo.dev key>
-
-AUTH_EMAIL=<the one account>
-AUTH_PASSWORD_HASH=scrypt:16384:8:1:<salt>:<hash>
-AUTH_SECRET=<32 random bytes, base64url>
-RESEND_API_KEY=<Resend key>
-AUTH_EMAIL_FROM=ATSift <onboarding@resend.dev>
 ```
 
-Generate a password hash with:
+
+### Verify the setup
 
 ```bash
-node -e "const{scryptSync,randomBytes}=require('node:crypto');const s=randomBytes(16);console.log(['scrypt',16384,8,1,s.toString('base64url'),scryptSync(process.argv[1],s,64,{N:16384,r:8,p:1}).toString('base64url')].join(':'))" 'YOUR_PASSWORD'
-```
+source .venv/bin/activate
+python -m pytest tests/ -q
 
-Colons rather than the conventional `$` separators, because dotenv expands
-`$name` inside `.env` values and quietly ate half my hash the first time.
+cd web
+npm run lint
+npm run build
+```
 
 ## About the deployment
 
@@ -261,7 +282,7 @@ behind it. Run a live scan by starting the scanner locally, as above.
 If you want to see a scan actually run, there's a
 **[second deployment](https://beone-theta.vercel.app/)** whose screening is
 wired to a hosted Llama model instead of a local one — no Ollama to keep
-resident, so it can scan on demand. It's linked from the login page too.
+resident, so it can scan on demand.
 
 The dashboard decides this with a health probe rather than by whether a URL is
 configured, because a URL that merely parses is not a reachable scanner.
@@ -288,7 +309,7 @@ configured, because a URL that merely parses is not a reachable scanner.
 │   ├── experience.py       Deterministic experience extraction
 │   └── web.py              Flask routes
 ├── data/                   Company catalogs and the packaged sample
-├── tests/                  81 backend tests
+├── tests/                  85 backend tests
 └── web/                    Next.js 16 dashboard
 ```
 
@@ -310,18 +331,19 @@ Leave it unset only on `127.0.0.1`.
 
 | File | |
 |---|---|
-| `data/companies_core_ats.csv` | 19,360 live boards on the original six reusable ATS platforms — Greenhouse 5,753 · Workable 3,479 · Ashby 3,313 · SmartRecruiters 2,379 · Lever 2,263 · Rippling 2,173 |
-| `data/companies_enterprise_ats.csv` | 6,793 live boards on larger enterprise multi-tenant platforms — iCIMS 5,685 · Workday 1,101 · 7 specialized boards (Oracle, Jibe, Avature, SuccessFactors) |
-| `data/companies_direct.csv` | 3 company-owned career sites — Apple Careers, IBM Careers, and Atlassian's direct listings feed |
-| `data/companies_icims.csv` | 5,685 production iCIMS portal hosts, selected from 5,714 live-verified portals |
+| `data/companies_core_ats.csv` | 19,612 live boards on the original six reusable ATS platforms — Greenhouse 5,753 · Workable 3,477 · Ashby 3,578 · SmartRecruiters 2,369 · Lever 2,262 · Rippling 2,173 |
+| `data/companies_enterprise_ats.csv` | 6,797 live boards on larger enterprise multi-tenant platforms — iCIMS 5,682 · Workday 1,103 · Oracle 6 · Jibe 2 · Avature 2 · SuccessFactors 2 |
+| `data/companies_direct.csv` | 5 readable company-operated listing feeds — Apple Careers, ASML Careers, IBM Careers, Microsoft Careers (Eightfold PCSX, US postings), and Atlassian's direct listings feed |
+| `data/companies_ibm.csv` | IBM-only selector, IBM Combined, which merges every IBM retrieval method into one scan; full-board coverage audit and date semantics in [IBM careers](docs/ibm-careers.md) |
+| `data/companies_icims.csv` | 5,682 production iCIMS portal hosts, selected from 5,714 live-verified portals |
 | `data/icims_boards_reference.csv` | Rich metadata for all 5,714 live iCIMS portals, including customer/tenant IDs, job sample counts, U.S. evidence, and exclusions |
 | `data/icims_discovery_audit.csv` | All 11,739 iCIMS candidates and their accepted/rejected live-validation result |
-| `data/companies_priority.csv` | 154 supplied source URLs, preserved in order and deduplicated at runtime to 130 scan targets across 13 ATS types |
+| `data/companies_priority.csv` | 171 supplied source URLs, deduplicated at runtime to 150 scan targets |
 | `data/job_boards_reference.csv` | All 77 rows and 10 source columns from the supplied `job_boards.csv`, including API URLs, methods, statuses, and notes |
 | `data/companies_reference.csv` | Scan-ready normalization of those 77 companies; wrapper sites, missing Oracle site numbers, and dead candidate tokens are mapped to verified canonical boards |
-| `data/companies_plus.csv` | 270 unresolved or unsupported boards, retained as a hidden review ledger rather than silently dropped |
+| `data/companies_plus.csv` | 277 unresolved or unsupported boards, retained as a hidden review ledger rather than silently dropped |
 
-The three active scan datasets contain 26,156 unique boards and are
+The four active scan datasets contain 41,001 unique boards and are
 deduplicated by ATS + slug. The older `companies.csv`, `companies_rippling.csv`,
 `companies_workday.csv`, and `companies_icims.csv` partitions remain rebuild
 inputs and provenance; run

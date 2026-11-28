@@ -81,12 +81,28 @@ _REQUIRED_CONTEXT = re.compile(
     r"\b(required|requirement|must|minimum|at least|you have|have \d)\b",
     re.IGNORECASE,
 )
+_AGE_REQUIREMENT = re.compile(
+    rf"\b(?:"
+    rf"(?:at\s+least|minimum(?:\s+age)?\s+of|must\s+be\s+)?"
+    rf"{_NUMBER_TOKEN}\s+years?\s+(?:of\s+age|old|or\s+older)"
+    rf")\b",
+    re.IGNORECASE,
+)
 _JUNK = re.compile(
     r"^(?:"
     r"yes|no|n/?a|none|null|unknown|not (?:clearly )?"
     r"(?:specified|stated|listed)|analysis unavailable"
     r")\.?$",
     re.IGNORECASE,
+)
+
+_TITLE_LEVELS = (
+    (re.compile(r"\b(chief|vp|vice president|head of|principal|staff)\b", re.I), 8),
+    (re.compile(r"\b(director|Senior Manager)\b", re.I), 5),
+    (re.compile(r"\b(manager|lead|supervisor)\b", re.I), 4),
+    (re.compile(r"\b(senior|sr\.?|experienced)\b", re.I), 3),
+    (re.compile(r"\b(mid[- ]?level|intermediate)\b", re.I), 2),
+    (re.compile(r"\b(junior|jr\.?|associate|entry[- ]?level|graduate|new grad|intern)\b", re.I), 0),
 )
 
 
@@ -157,6 +173,10 @@ def _clauses(text: str) -> list[str]:
 
 
 def _values_in_clause(clause: str, *, compact: bool) -> list[float]:
+    # Age eligibility is not professional experience. Remove only the
+    # age-qualified phrase so a sentence can still contribute a real
+    # experience requirement, e.g. "18 years of age and 2 years of experience".
+    clause = _AGE_REQUIREMENT.sub(" ", clause)
     values: list[float] = []
     occupied: list[tuple[int, int]] = []
 
@@ -272,7 +292,15 @@ def _usable_summary(value: str | None) -> str:
     if not text or _JUNK.fullmatch(text):
         return ""
 
-    if minimum_years_from_text(text) is None:
+    # A bare number is not enough evidence. This prevents age, dates, and
+    # other numeric eligibility clauses (e.g. "18 years or over") from being
+    # reinterpreted as professional experience when returned by the model.
+    if (
+        minimum_years_from_text(text, require_experience_context=True) is None
+        and not _COMPACT_NUMBER.fullmatch(text)
+        and not _COMPACT_RANGE.fullmatch(text)
+        and not _SINGLE.fullmatch(text)
+    ):
         return ""
 
     compact_range = _COMPACT_RANGE.fullmatch(text)
@@ -296,6 +324,23 @@ def _usable_summary(value: str | None) -> str:
         return f"{number}{suffix} years"
 
     return text
+
+
+def estimate_experience_years(title: str | None, description: str | None = None) -> int:
+    """Estimate expected experience only when a posting gives no floor.
+
+    This is intentionally separate from ``minimum_years``: it is a heuristic,
+    never an exact requirement extracted from the JD.
+    """
+    title_text = str(title or "")
+    for pattern, years in _TITLE_LEVELS:
+        if pattern.search(title_text):
+            return years
+
+    text = str(description or "")
+    if re.search(r"\b(independent|own end[- ]to[- ]end|lead projects?)\b", text, re.I):
+        return 3
+    return 1
 
 
 def extract_required_experience(
@@ -352,23 +397,37 @@ def resolve_experience(
     derived = extracted.minimum_years
 
     if derived is None:
-        derived = minimum_years_from_text(summary)
+        derived = minimum_years_from_text(
+            summary,
+            require_experience_context=True,
+        )
 
     if derived is None:
-        derived = minimum_years_from_text(qualifications)
+        derived = minimum_years_from_text(
+            qualifications,
+            require_experience_context=True,
+        )
 
     if derived is None:
-        derived = minimum_years_from_text(degree)
+        derived = minimum_years_from_text(
+            degree,
+            require_experience_context=True,
+        )
 
     minimum = derived
 
-    if minimum is None:
+    # A model-provided number without source evidence is unsafe: it can be an
+    # age, date, or another unrelated number from the JD. Only use it when no
+    # description is available at all (the compact model field is then the
+    # only evidence we have).
+    if minimum is None and not str(description or "").strip():
         minimum = coerce_years(model_minimum)
 
     summary_minimum = minimum_years_from_text(summary)
 
     if (
         extracted.text
+        and str(description or "").strip()
         and (
             not summary
             or (

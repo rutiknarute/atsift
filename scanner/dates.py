@@ -58,6 +58,9 @@ def parse_timestamp(value) -> datetime | None:
             "%d-%b-%Y",
             "%m/%d/%Y",
             "%Y-%m-%d",
+            # Amazon: "November 27, 2026".
+            "%B %d, %Y",
+            "%b %d, %Y",
         ):
             try:
                 parsed = datetime.strptime(text, fmt)
@@ -94,7 +97,8 @@ def within_window(value, lookback_hours: float) -> bool:
     if posted is None:
         return False
 
-    return posted >= window_start(lookback_hours)
+    current = now_utc()
+    return current - timedelta(hours=float(lookback_hours)) <= posted <= current
 
 
 def age_hours(value) -> float | None:

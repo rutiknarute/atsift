@@ -42,14 +42,14 @@ from scanner.http import BoardUnavailable  # noqa: E402
 FIELDS = ["name", "ats", "slug", "source_url"]
 
 
-def board_resolves(row: dict) -> bool:
+def board_resolves(row: dict) -> bool | None:
     """
     Does this company's named board answer at all?
 
     The real adapter does the asking, so a slug is checked exactly the way a
     scan would use it. An empty board still counts — a company with no open
-    roles today is not a bad row. Only BoardUnavailable, which is the 404 the
-    adapters raise for a retired or misspelt slug, condemns it.
+    roles today is not a bad row. Only an explicit HTTP 404/410 condemns it. Transport errors and
+    other failures return None and defer the import without evicting rows.
 
     One blind spot worth knowing: SmartRecruiters answers 200 with zero
     postings for any string, so a SmartRecruiters row with no open roles
@@ -58,12 +58,12 @@ def board_resolves(row: dict) -> bool:
 
     try:
         fetch_company(row)
-    except BoardUnavailable:
-        return False
+    except BoardUnavailable as error:
+        return False if error.status_code in (404, 410) else None
     except Exception:
         # A transport hiccup is not evidence the board is gone; keep the row
         # where the list put it rather than condemning it on a flaky request.
-        return True
+        return None
 
     return True
 
@@ -140,9 +140,29 @@ def main(argv: list[str]) -> int:
     added: dict[str, list[dict]] = {dataset: [] for dataset in catalogs}
     unresolved: list[dict] = []
     evicted: list[tuple[str, dict]] = []
+    plus_changed = False
+
+    # Repair overlaps already present from older imports before processing new
+    # rows.  The hidden ledger must never shadow a currently scannable board.
+    scannable_keys = {
+        (row["ats"], row["slug"].casefold())
+        for dataset in ("core", "enterprise", "direct")
+        for row in catalogs[dataset]
+    }
+    cleaned_plus = [
+        row
+        for row in catalogs["plus"]
+        if (row["ats"], row["slug"].casefold()) not in scannable_keys
+    ]
+    if len(cleaned_plus) != len(catalogs["plus"]):
+        catalogs["plus"] = cleaned_plus
+        seen["plus"] = {
+            (row["ats"], row["slug"].casefold()) for row in cleaned_plus
+        }
+        plus_changed = True
     skipped = 0
 
-    resolves: dict[int, bool] = {}
+    resolves: dict[int, bool | None] = {}
 
     if verify:
         print(f"Verifying {len(incoming)} boards...")
@@ -158,7 +178,14 @@ def main(argv: list[str]) -> int:
         # the ATS the list claimed, so the disagreement stays visible.
         key = (row["ats"], row["slug"].casefold())
 
-        if verify and dataset != "plus" and not resolves[id(row)]:
+        if verify and dataset != "plus" and resolves[id(row)] is None:
+            # Timeouts, throttling, malformed responses and server errors are
+            # inconclusive. Keep an existing catalog entry; defer new rows.
+            print(f"  deferred: {row['name']} — verification inconclusive; retry later")
+            skipped += 1
+            continue
+
+        if verify and dataset != "plus" and resolves[id(row)] is False:
             # A row already catalogued as scannable but now dead has to leave
             # that catalog, not merely gain a copy in "plus" — otherwise the
             # scan keeps requesting a slug we just proved is gone.
@@ -175,8 +202,28 @@ def main(argv: list[str]) -> int:
             unresolved.append(row)
 
         if key in seen[dataset]:
+            if dataset != "plus" and key in seen["plus"]:
+                catalogs["plus"] = [
+                    kept
+                    for kept in catalogs["plus"]
+                    if (kept["ats"], kept["slug"].casefold()) != key
+                ]
+                seen["plus"].discard(key)
+                plus_changed = True
             skipped += 1
             continue
+
+        # A board promoted after verification must not remain in the hidden
+        # unresolved ledger.  Otherwise metadata and review tools see the same
+        # ATS + slug as both scannable and dead.
+        if dataset != "plus" and key in seen["plus"]:
+            catalogs["plus"] = [
+                kept
+                for kept in catalogs["plus"]
+                if (kept["ats"], kept["slug"].casefold()) != key
+            ]
+            seen["plus"].discard(key)
+            plus_changed = True
 
         seen[dataset].add(key)
         catalogs[dataset].append(row)
@@ -210,6 +257,8 @@ def main(argv: list[str]) -> int:
         return 0
 
     touched = {dataset for dataset, _ in evicted}
+    if plus_changed:
+        touched.add("plus")
 
     for dataset, rows in catalogs.items():
         changed = added[dataset] or dataset in touched

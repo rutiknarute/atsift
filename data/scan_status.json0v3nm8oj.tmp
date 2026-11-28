@@ -1,0 +1,22 @@
+{
+  "state": "running",
+  "phase": "scanning",
+  "message": "Reading boards and screening roles as they come in…",
+  "companies_done": 2471,
+  "companies_total": 6797,
+  "jobs_found": 145,
+  "boards_with_jobs": 1431,
+  "board_errors": 87,
+  "title_matches": 2234,
+  "non_us_jobs": 35,
+  "date_matches": 179,
+  "matches": 139,
+  "analyzed": 0,
+  "analyzed_total": 145,
+  "lookback_hours": 96.0,
+  "dataset": "enterprise",
+  "analysis_mode": "fast",
+  "started_at": "2026-11-07T23:20:32.891672+00:00",
+  "finished_at": null,
+  "error": null
+}

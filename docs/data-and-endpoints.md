@@ -1,7 +1,19 @@
+> **Retired catalog:** `companies_expanded.csv` contains historical expansion
+> entries with positive listing evidence, for a total of 41,001 selectable boards and 17 adapters. JOIN uses
+> `https://join.com/companies/{slug}` and its public company-jobs endpoint;
+> matching jobs are hydrated from JobPosting JSON-LD. The older catalog details
+> below remain the rebuild specification for the original three partitions.
+> See [expansion evidence and commands](expansion-and-performance.md).
+
 # Preserved data + ATS endpoints
 
 Reference for the rebuild. The adapters themselves were deleted; these are the
 facts they encoded.
+
+IBM also has a dedicated fifth scan selector backed by `data/companies_ibm.csv`.
+It overlaps the direct catalog intentionally and does not inflate unique board counts.
+See [IBM careers](ibm-careers.md) for verified endpoints, full-board reconciliation,
+and posting-date precision.
 
 ## Company catalogs
 
@@ -11,22 +23,22 @@ schema.
 
 | File | Rows | Contents |
 |---|---|---|
-| `data/companies_core_ats.csv` | 19,360 | the original six reusable ATS platforms: greenhouse 5,753 · workable 3,479 · ashby 3,313 · smartrecruiters 2,379 · lever 2,263 · rippling 2,173 |
-| `data/companies_enterprise_ats.csv` | 6,793 | larger enterprise multi-tenant platforms: icims 5,685 · workday 1,101 · oracle 3 · jibe 2 · avature 1 · successfactors 1 |
-| `data/companies_direct.csv` | 3 | company-owned career sites: Apple Careers, IBM Careers, and Atlassian's direct listings feed |
-| `data/companies_icims.csv` | 5,685 | production iCIMS portal hosts selected from 5,714 live-verified portals; 29 unmistakable OLD/test portals are excluded from active scanning |
+| `data/companies_core_ats.csv` | 19,612 | the original six reusable ATS platforms: greenhouse 5,753 · workable 3,477 · ashby 3,578 · smartrecruiters 2,369 · lever 2,262 · rippling 2,173 |
+| `data/companies_enterprise_ats.csv` | 6,797 | larger enterprise multi-tenant platforms: icims 5,682 · workday 1,103 · oracle 6 · jibe 2 · avature 2 · successfactors 2 |
+| `data/companies_direct.csv` | 5 | readable company-operated listing feeds only: Apple Careers, ASML Careers, IBM Careers, Microsoft Careers, and Atlassian's direct listings feed |
+| `data/companies_icims.csv` | 5,682 | production iCIMS portal hosts selected from 5,714 live-verified portals; retired, test, and migrated portals are excluded from active scanning |
 | `data/icims_boards_reference.csv` | 5,714 | rich live-board ledger: employer name, portal and final URLs, iCIMS customer/organization/tenant IDs, company key, job sample count, first-page U.S. evidence, and production eligibility |
 | `data/icims_discovery_audit.csv` | 11,739 | every archive/recent-crawl candidate with live acceptance, HTTP result, iCIMS identifiers, and error reason |
-| `data/companies_priority.csv` | 154 source rows / 130 unique boards | every supplied career URL in original order, including repeated links; runtime deduplication produces greenhouse 63 · ashby 40 · workday 13 · oracle 3 · jibe 2 · lever 2 · seven other specialized boards |
+| `data/companies_priority.csv` | 171 source rows / 150 unique boards | supplied career URLs with source provenance; runtime deduplication prevents repeated boards from being scanned twice |
 | `data/job_boards_reference.csv` | 77 | verbatim rich source ledger: company, discovered ATS, token/site, host, board/API URLs, HTTP method, status, and notes |
 | `data/companies_reference.csv` | 77 | scan-ready normalization of every rich-reference row across greenhouse 47 · ashby 16 · workday 7 · oracle 3 · lever 2 · avature 1 · jibe 1 |
-| `data/companies_plus.csv` | 270 | hidden review ledger, mostly boards that don't resolve or have no adapter (greenhouse 136 · unknown 56 · ashby 54 · workday 10 · lever 9 · comeet 4 · rippling 1) |
-| `data/companies.csv` · `data/companies_rippling.csv` · `data/companies_workday.csv` · `data/companies_icims.csv` | 26,156 combined | verified source partitions retained for provenance and repeatable consolidation, not separately selectable scan datasets |
+| `data/companies_plus.csv` | 277 | hidden review ledger, mostly boards that don't resolve or cannot supply trustworthy freshness data (greenhouse 135 · unknown 56 · ashby 54 · workday 10 · lever 9 · comeet 4 · eightfold 3 · avature 2 · custom 1 · radancy 1 · rippling 1 · taleo 1) |
+| `data/companies.csv` · `data/companies_rippling.csv` · `data/companies_workday.csv` · `data/companies_icims.csv` | 26,148 combined | verified source partitions retained for provenance and repeatable consolidation, not separately selectable scan datasets |
 | `data/all_companies.csv` | — | earlier unverified superset, pre-dedup |
 
 `companies_core_ats.csv`, `companies_enterprise_ats.csv`, and
 `companies_direct.csv` are the authoritative active scan catalogs. Their
-26,156-board union exactly matches the deduplicated union of the four
+26,148-board union exactly matches the deduplicated union of the four
 verified source partitions. The Rippling source partition additionally
 requires a distinct public company name, a live v2 jobs payload, and a
 canonical public board URL. Don't re-derive active catalogs from
@@ -39,8 +51,11 @@ Which catalog a company lands in is decided by its board, not by hand —
 reusable platforms — Ashby, Greenhouse, Lever, Rippling, SmartRecruiters, and
 Workable — use `companies_core_ats.csv`. Larger enterprise multi-tenant
 platforms — Workday, iCIMS, Oracle, Avature, SuccessFactors, and Jibe — use
-`companies_enterprise_ats.csv`. Dedicated Apple and IBM adapters plus
-Atlassian's direct listings feed use `companies_direct.csv`.
+`companies_enterprise_ats.csv`. Dedicated Apple, ASML, IBM, and Microsoft adapters plus
+Atlassian's direct listings feed use `companies_direct.csv`. A branded career
+page backed by Workday, Oracle, Eightfold, or another vendor stays with that
+vendor; an unreadable first-party portal stays in `companies_plus.csv` rather
+than inflating the selectable company-owned catalog.
 `scripts/import_companies.py` applies the same rule when merging a new list.
 Run that importer with `--verify` and a row whose named board does not answer
 is parked in `companies_plus.csv`, keeping the ATS the source claimed: a
@@ -54,7 +69,7 @@ for the same board remain provenance without scanning that board twice.
 Custom career pages are mapped to the public source they actually use. The
 specialized mappings include AMD → Jibe, Atlassian → its consolidated direct
 feed, IBM → IBM scoped search, Apple → Apple Careers, SAP → SuccessFactors,
-Lenovo → Avature, and Dell/JPMorgan Chase/HDFC Bank → Oracle Recruiting,
+Lenovo → Avature, and Dell/JPMorgan Chase/Goldman Sachs → Oracle Recruiting,
 and custom pages such as Brex, Datadog, HubSpot, Wiz, Zipline, and Databricks
 → their verified Greenhouse tokens.
 
@@ -76,7 +91,7 @@ standalone 77-board dataset in the scanner.
   example, Jibe stores `https://careers.amd.com` and Workday stores
   `https://23andme.wd5.myworkdayjobs.com/23`. Workday tenants have no uniform
   short token, but they still belong to the consolidated external ATS dataset.
-- **apple / atlassian / ibm** — fixed identifiers or endpoints for dedicated public APIs.
+- **apple / asml / atlassian / ibm / microsoft** — fixed identifiers or endpoints for dedicated public APIs.
 
 ## Endpoints
 
@@ -93,6 +108,8 @@ iCIMS            https://{portal}.icims.com/jobs/search?in_iframe=1
 Atlassian        https://www.atlassian.com/endpoint/careers/listings
 IBM              https://www-api.ibm.com/search/api/v1/ibmcom/appid/careers/
 Apple            https://jobs.apple.com/api/v1/search
+ASML             https://discover-euc1.sitecorecloud.io/discover/v2/126200477
+Microsoft        https://apply.careers.microsoft.com/api/pcsx/search
 SuccessFactors   {career-site origin}/search/
 Avature          {portal root}/SearchJobs
 Oracle Recruiting {site API origin}/hcmRestApi/resources/latest/recruitingCEJobRequisitions
@@ -108,10 +125,24 @@ freshness filtering without multiplying detail requests across every role on
 all 2,173 boards. `scripts/discover_rippling_companies.py` rebuilds the
 Rippling catalog from public indexes and refuses to write fewer than 2,000
 distinct live companies. SAP's SuccessFactors list likewise needs selective
-detail hydration for `datePosted` and the full description. Apple requires a
+detail hydration for `datePosted` and the full description. Avature portals
+that omit dates from search results are hydrated from schema.org job data
+before freshness filtering. Apple requires a
 short-lived CSRF token before its public search request; the adapter reuses
 the same HTTP session and stops once its newest-first results exceed the
-scanner's 72-hour ceiling.
+scanner's 7-day ceiling. ASML's company-operated Sitecore widget already
+returns canonical URLs, descriptions, locations, and exact posting dates, so
+its direct adapter can stop at the same ceiling without detail calls.
+Microsoft Careers runs on Eightfold PCSX (the old `gcsservices` search API is
+gone). The public `/api/pcsx/search` endpoint, which robots.txt explicitly
+allows, needs no session or token; the adapter requests `domain=microsoft.com`,
+`location=United States`, `sort_by=timestamp` in fixed 10-posting pages and
+stops at the 7-day ceiling. Descriptions come from `/api/pcsx/position_details`
+only for postings that pass the title and time filters. The host rate-limits
+hard, so all Microsoft requests share one process-wide throttle (one request
+per 6 s) and wait out HTTP 429s (15/30/45 s) before reporting the board
+unavailable. A live run read 180 postings from the last four days in about
+3.5 minutes; the 7-day ceiling roughly doubles that.
 
 iCIMS discovery uses archived public search/intro URLs as candidates, then
 requires a live 200 response carrying iCIMS customer, organization, or tenant

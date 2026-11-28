@@ -1,7 +1,6 @@
 export type CategoryId =
   | "software"
   | "new_grad"
-  | "data_analyst"
   | "data_engineer"
   | "ai_ml"
   | "gtm"
@@ -18,6 +17,7 @@ export interface JobAnalysis {
   key_tech_skills: string[]
   experience_years: string
   minimum_years: number | null
+  estimated_years?: number | null
   experience_fit?: string
   stop_after_experience?: boolean
   ats_keywords: string[]
@@ -38,6 +38,7 @@ export interface Job {
   location: string
   team: string
   posted_at: string | null
+  posted_at_precision?: "day" | "minute" | null
   age_hours: number | null
   description: string
   salary_context: string
@@ -61,6 +62,7 @@ export interface ScanStatus {
   jobs_found: number
   boards_with_jobs: number
   board_errors: number
+  board_error_details?: Array<{ company: string; ats: string; error: string }>
   title_matches: number
   non_us_jobs: number
   date_matches: number
@@ -86,7 +88,7 @@ export interface ScannerMeta {
   catalog_total?: number
   adapter_count?: number
   categories: { id: CategoryId; label: string }[]
-  datasets: { id: string; label: string; count: number }[]
+  datasets: { id: string; label: string; count: number; description?: string }[]
   lookback_options: number[]
   default_lookback_hours: number
   max_lookback_hours: number

@@ -72,7 +72,9 @@ def fetch(company: dict) -> list[dict]:
                     )
                 ),
                 team=str(job.get("category") or "").strip(),
-                posted_at=portal.get("updatedDate"),
+                # The portal only exposes its last update timestamp here;
+                # treating it as a publication date creates reposts.
+                posted_at=portal.get("publishedDate") or portal.get("createdDate"),
                 description=description,
                 salary_context=strip_html(job.get("compensation")),
             )

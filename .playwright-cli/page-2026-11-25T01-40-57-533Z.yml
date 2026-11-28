@@ -1,0 +1,536 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e7]:
+      - generic [ref=e9]:
+        - generic:
+          - navigation "Skip to content":
+            - link "Skip to content" [ref=e10] [cursor=pointer]:
+              - /url: "#main-content"
+          - link "IBM logo" [ref=e13] [cursor=pointer]:
+            - /url: https://www.ibm.com/
+        - navigation "Primary navigation" [ref=e23]:
+          - generic [ref=e25]:
+            - generic:
+              - button "Software" [ref=e27] [cursor=pointer]
+              - button "Infrastructure" [ref=e31] [cursor=pointer]
+              - generic "Consulting" [ref=e34]:
+                - link "Consulting" [ref=e35] [cursor=pointer]:
+                  - /url: https://www.ibm.com/consulting?lnk=L0G
+              - button "Support" [ref=e39] [cursor=pointer]
+              - generic "Think" [ref=e42]:
+                - link "Think" [ref=e43] [cursor=pointer]:
+                  - /url: https://www.ibm.com/think?lnk=L0G
+              - generic "Developer Tools" [ref=e46]:
+                - link "Developer Tools" [ref=e47] [cursor=pointer]:
+                  - /url: https://www.ibm.com/campaign/developer-tools?lnk=L0G
+        - generic [ref=e51]:
+          - generic:
+            - generic:
+              - link "Contact" [ref=e53] [cursor=pointer]:
+                - /url: javascript:void 0
+              - button "page translations" [ref=e57] [cursor=pointer]
+      - generic [ref=e61]:
+        - link "IBM Careers" [ref=e64] [cursor=pointer]:
+          - /url: https://www.ibm.com/careers
+        - list [ref=e67]:
+          - listitem [ref=e68]:
+            - button "Life @ IBM" [ref=e69]
+          - listitem [ref=e72]:
+            - link "Career Areas" [ref=e73] [cursor=pointer]:
+              - /url: https://www.ibm.com/careers/areas
+          - listitem [ref=e74]:
+            - button "Entry level" [ref=e75]
+          - listitem [ref=e78]:
+            - button "Hiring Process" [ref=e79]
+          - listitem [ref=e82]:
+            - link "Search Jobs" [ref=e83] [cursor=pointer]:
+              - /url: https://www.ibm.com/careers/search
+        - link "Connect" [ref=e85] [cursor=pointer]:
+          - /url: https://www.ibm.com/careers/connect
+        - link "My profile" [ref=e87] [cursor=pointer]:
+          - /url: https://careers.ibm.com/en_US/careers/JobAlerts?source=WEB_Search_NA
+    - generic [ref=e97]:
+      - generic [ref=e99]:
+        - generic [ref=e100]:
+          - navigation "Breadcrumb" [ref=e101]:
+            - list [ref=e102]:
+              - listitem [ref=e103]:
+                - link "Home" [ref=e104] [cursor=pointer]:
+                  - /url: /homepage
+                - text: /
+              - listitem [ref=e106]:
+                - link "Careers" [ref=e107] [cursor=pointer]:
+                  - /url: /careers
+                - text: /
+              - listitem [ref=e109]:
+                - generic [ref=e110]: Search Jobs
+          - heading "Come search jobs like an IBMer." [level=1] [ref=e111]
+        - paragraph [ref=e116]: From leading the way in groundbreaking technologies to making a difference in local communities, bring your skills to transform the way the world works.
+      - img "IBMers discussing" [ref=e123]
+    - generic [ref=e129]:
+      - main [ref=e133]:
+        - generic [ref=e141]:
+          - list [ref=e151]:
+            - listitem [ref=e152]:
+              - button "Hybrid and Remote jobs" [expanded] [ref=e153] [cursor=pointer]
+              - generic [ref=e160]:
+                - link "Hybrid Hybrid (5370)" [ref=e161] [cursor=pointer]:
+                  - /url: javascript:void(0)
+                  - checkbox "Hybrid" [ref=e162]
+                  - generic [ref=e163]:
+                    - generic [ref=e164]: Hybrid
+                    - text: (5370)
+                - link "Remote only Remote only (95)" [ref=e165] [cursor=pointer]:
+                  - /url: javascript:void(0)
+                  - checkbox "Remote only" [ref=e166]
+                  - generic [ref=e167]:
+                    - generic [ref=e168]: Remote only
+                    - text: (95)
+            - listitem [ref=e169]:
+              - button "Career Areas" [ref=e170] [cursor=pointer]
+            - listitem [ref=e174]:
+              - button "Experience level" [ref=e175] [cursor=pointer]
+            - listitem [ref=e179]:
+              - button "Location" [ref=e180] [cursor=pointer]
+          - generic [ref=e184]:
+            - form "Search" [ref=e188]:
+              - combobox "Search" [expanded] [ref=e189]
+              - button [ref=e190] [cursor=pointer]
+            - generic [ref=e195]:
+              - generic [ref=e196]: 1 – 30 of 5,991 items
+              - combobox [ref=e202] [cursor=pointer]:
+                - 'option "Items per page: 10"'
+                - 'option "Items per page: 20"'
+                - 'option "Items per page: 30" [selected]'
+              - combobox [ref=e206] [cursor=pointer]:
+                - option "Most Relevant" [selected]
+                - option "Newest To Oldest"
+                - option "Oldest to Newest"
+                - option "Title A-Z"
+                - option "Title Z-A"
+            - tabpanel [ref=e207]:
+              - generic [ref=e208]:
+                - region "AI Engineer with French" [ref=e209]:
+                  - link "Data & Analytics AI Engineer with French Professional Multiple Cities" [ref=e210] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=135303&source=WEB_Search_NA
+                    - generic [ref=e213]:
+                      - generic [ref=e214]: Data & Analytics
+                      - generic [ref=e215]: AI Engineer with French
+                      - generic [ref=e216]: ProfessionalMultiple Cities
+                - region "PROCESS DELIVERY SPECIALIST-PROCURE TO PAY" [ref=e224]:
+                  - link "Enterprise Operations PROCESS DELIVERY SPECIALIST-PROCURE TO PAY Professional Bangalore, IN" [ref=e225] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=135724&source=WEB_Search_NA
+                    - generic [ref=e228]:
+                      - generic [ref=e229]: Enterprise Operations
+                      - generic [ref=e230]: PROCESS DELIVERY SPECIALIST-PROCURE TO PAY
+                      - generic [ref=e231]: ProfessionalBangalore, IN
+                - region "Package Consultant-SAP HANA Billing" [ref=e239]:
+                  - link "Consulting Package Consultant-SAP HANA Billing Professional Bangalore, IN" [ref=e240] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=134753&source=WEB_Search_NA
+                    - generic [ref=e243]:
+                      - generic [ref=e244]: Consulting
+                      - generic [ref=e245]: Package Consultant-SAP HANA Billing
+                      - generic [ref=e246]: ProfessionalBangalore, IN
+                - region "Package Consultant-SAP HANA FIN CO" [ref=e254]:
+                  - link "Consulting Package Consultant-SAP HANA FIN CO Professional PUNE, IN" [ref=e255] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=141325&source=WEB_Search_NA
+                    - generic [ref=e258]:
+                      - generic [ref=e259]: Consulting
+                      - generic [ref=e260]: Package Consultant-SAP HANA FIN CO
+                      - generic [ref=e261]: ProfessionalPUNE, IN
+                - region "PROCESS DELIVERY SPECIALIST-PROCURE TO PAY" [ref=e269]:
+                  - link "Enterprise Operations PROCESS DELIVERY SPECIALIST-PROCURE TO PAY Professional Bangalore, IN" [ref=e270] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=141854&source=WEB_Search_NA
+                    - generic [ref=e273]:
+                      - generic [ref=e274]: Enterprise Operations
+                      - generic [ref=e275]: PROCESS DELIVERY SPECIALIST-PROCURE TO PAY
+                      - generic [ref=e276]: ProfessionalBangalore, IN
+                - region "Application Developer-SAP ABAP HANA" [ref=e284]:
+                  - link "Software Engineering Application Developer-SAP ABAP HANA Professional Bangalore, IN" [ref=e285] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142165&source=WEB_Search_NA
+                    - generic [ref=e288]:
+                      - generic [ref=e289]: Software Engineering
+                      - generic [ref=e290]: Application Developer-SAP ABAP HANA
+                      - generic [ref=e291]: ProfessionalBangalore, IN
+                - region "Package Specialist-Oracle Logistics" [ref=e299]:
+                  - link "Software Engineering Package Specialist-Oracle Logistics Professional PUNE, IN" [ref=e300] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142664&source=WEB_Search_NA
+                    - generic [ref=e303]:
+                      - generic [ref=e304]: Software Engineering
+                      - generic [ref=e305]: Package Specialist-Oracle Logistics
+                      - generic [ref=e306]: ProfessionalPUNE, IN
+                - region "Infrastructure Specialist-Platform Engineering Services" [ref=e314]:
+                  - link "Infrastructure & Technology Infrastructure Specialist-Platform Engineering Services Professional Bangalore, IN" [ref=e315] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142662&source=WEB_Search_NA
+                    - generic [ref=e318]:
+                      - generic [ref=e319]: Infrastructure & Technology
+                      - generic [ref=e320]: Infrastructure Specialist-Platform Engineering Services
+                      - generic [ref=e321]: ProfessionalBangalore, IN
+                - region "Package Specialist-Oracle HCM Cloud" [ref=e329]:
+                  - link "Software Engineering Package Specialist-Oracle HCM Cloud Professional Kolkata, IN" [ref=e330] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142657&source=WEB_Search_NA
+                    - generic [ref=e333]:
+                      - generic [ref=e334]: Software Engineering
+                      - generic [ref=e335]: Package Specialist-Oracle HCM Cloud
+                      - generic [ref=e336]: ProfessionalKolkata, IN
+                - region "Project Manager-ADM" [ref=e344]:
+                  - link "Project Management Project Manager-ADM Professional ALEXANDRIA, US" [ref=e345] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=143585&source=WEB_Search_NA
+                    - generic [ref=e348]:
+                      - generic [ref=e349]: Project Management
+                      - generic [ref=e350]: Project Manager-ADM
+                      - generic [ref=e351]: ProfessionalALEXANDRIA, US
+                - region "Data Engineer-Data Platforms-Google" [ref=e359]:
+                  - link "Data Engineer-Data Platforms-Google Professional Bangalore, IN" [ref=e360] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142849&source=WEB_Search_NA
+                    - generic [ref=e363]:
+                      - generic [ref=e364]: Data Engineer-Data Platforms-Google
+                      - generic [ref=e365]: ProfessionalBangalore, IN
+                - region "Project Manager-ADM" [ref=e373]:
+                  - link "Project Management Project Manager-ADM Professional Dallas, US" [ref=e374] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=143575&source=WEB_Search_NA
+                    - generic [ref=e377]:
+                      - generic [ref=e378]: Project Management
+                      - generic [ref=e379]: Project Manager-ADM
+                      - generic [ref=e380]: ProfessionalDallas, US
+                - region "Application Developer-Open Source" [ref=e388]:
+                  - link "Software Engineering Application Developer-Open Source Professional Bangalore, IN" [ref=e389] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142968&source=WEB_Search_NA
+                    - generic [ref=e392]:
+                      - generic [ref=e393]: Software Engineering
+                      - generic [ref=e394]: Application Developer-Open Source
+                      - generic [ref=e395]: ProfessionalBangalore, IN
+                - region "Application Developer-Hybrid Cloud Manage" [ref=e403]:
+                  - link "Software Engineering Application Developer-Hybrid Cloud Manage Professional Brookhaven, US" [ref=e404] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=143660&source=WEB_Search_NA
+                    - generic [ref=e407]:
+                      - generic [ref=e408]: Software Engineering
+                      - generic [ref=e409]: Application Developer-Hybrid Cloud Manage
+                      - generic [ref=e410]: ProfessionalBrookhaven, US
+                - region "Project Manager-Quality Engineering" [ref=e418]:
+                  - link "Project Management Project Manager-Quality Engineering Professional Chicago, US" [ref=e419] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=143648&source=WEB_Search_NA
+                    - generic [ref=e422]:
+                      - generic [ref=e423]: Project Management
+                      - generic [ref=e424]: Project Manager-Quality Engineering
+                      - generic [ref=e425]: ProfessionalChicago, US
+                - region "Application Developer-SAP ABAP HANA" [ref=e433]:
+                  - link "Software Engineering Application Developer-SAP ABAP HANA Professional Bangalore, IN" [ref=e434] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=142162&source=WEB_Search_NA
+                    - generic [ref=e437]:
+                      - generic [ref=e438]: Software Engineering
+                      - generic [ref=e439]: Application Developer-SAP ABAP HANA
+                      - generic [ref=e440]: ProfessionalBangalore, IN
+                - region "Package Specialist-SAP HANA SCM MM" [ref=e448]:
+                  - link "Software Engineering Package Specialist-SAP HANA SCM MM Professional PUNE, IN" [ref=e449] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=143493&source=WEB_Search_NA
+                    - generic [ref=e452]:
+                      - generic [ref=e453]: Software Engineering
+                      - generic [ref=e454]: Package Specialist-SAP HANA SCM MM
+                      - generic [ref=e455]: ProfessionalPUNE, IN
+                - region "Finance & Admin Business Analyst - RTR (Japanese Bilingual)" [ref=e463]:
+                  - link "Enterprise Operations Finance & Admin Business Analyst - RTR (Japanese Bilingual) Professional PETALING JAYA, MY" [ref=e464] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=132646&source=WEB_Search_NA
+                    - generic [ref=e467]:
+                      - generic [ref=e468]: Enterprise Operations
+                      - generic [ref=e469]: Finance & Admin Business Analyst - RTR (Japanese Bilingual)
+                      - generic [ref=e470]: ProfessionalPETALING JAYA, MY
+                - region "Industry Consultant-Chemicals & Petroleum Ind Products" [ref=e478]:
+                  - link "Consulting Industry Consultant-Chemicals & Petroleum Ind Products Professional Bangalore, IN" [ref=e479] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=134322&source=WEB_Search_NA
+                    - generic [ref=e482]:
+                      - generic [ref=e483]: Consulting
+                      - generic [ref=e484]: Industry Consultant-Chemicals & Petroleum Ind Products
+                      - generic [ref=e485]: ProfessionalBangalore, IN
+                - region "Quantum algorithm developer" [ref=e493]:
+                  - link "Infrastructure & Technology Quantum algorithm developer Professional Cambridge, US" [ref=e494] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=120562&source=WEB_Search_NA
+                    - generic [ref=e497]:
+                      - generic [ref=e498]: Infrastructure & Technology
+                      - generic [ref=e499]: Quantum algorithm developer
+                      - generic [ref=e500]: ProfessionalCambridge, US
+                - region "Business Transformation Consultant-Finance Transformation" [ref=e508]:
+                  - link "Consulting Business Transformation Consultant-Finance Transformation Professional Bangalore, IN" [ref=e509] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=130526&source=WEB_Search_NA
+                    - generic [ref=e512]:
+                      - generic [ref=e513]: Consulting
+                      - generic [ref=e514]: Business Transformation Consultant-Finance Transformation
+                      - generic [ref=e515]: ProfessionalBangalore, IN
+                - region "Package Consultant-SAP IS Utilities" [ref=e523]:
+                  - link "Consulting Package Consultant-SAP IS Utilities Professional Bangalore, IN" [ref=e524] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=136239&source=WEB_Search_NA
+                    - generic [ref=e527]:
+                      - generic [ref=e528]: Consulting
+                      - generic [ref=e529]: Package Consultant-SAP IS Utilities
+                      - generic [ref=e530]: ProfessionalBangalore, IN
+                - region "Package Consultant-SAP HANA SCM EWM" [ref=e538]:
+                  - link "Consulting Package Consultant-SAP HANA SCM EWM Professional Kolkata, IN" [ref=e539] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=136111&source=WEB_Search_NA
+                    - generic [ref=e542]:
+                      - generic [ref=e543]: Consulting
+                      - generic [ref=e544]: Package Consultant-SAP HANA SCM EWM
+                      - generic [ref=e545]: ProfessionalKolkata, IN
+                - region "Senior Cybersecurity Solutions Architect" [ref=e553]:
+                  - link "Security Senior Cybersecurity Solutions Architect Professional Taguig City, PH" [ref=e554] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=136099&source=WEB_Search_NA
+                    - generic [ref=e557]:
+                      - generic [ref=e558]: Security
+                      - generic [ref=e559]: Senior Cybersecurity Solutions Architect
+                      - generic [ref=e560]: ProfessionalTaguig City, PH
+                - region "Application Consultant-AWS Cloud" [ref=e568]:
+                  - link "Consulting Application Consultant-AWS Cloud Professional GURGAON, IN" [ref=e569] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=133206&source=WEB_Search_NA
+                    - generic [ref=e572]:
+                      - generic [ref=e573]: Consulting
+                      - generic [ref=e574]: Application Consultant-AWS Cloud
+                      - generic [ref=e575]: ProfessionalGURGAON, IN
+                - region "Application Consultant-AWS Cloud" [ref=e583]:
+                  - link "Consulting Application Consultant-AWS Cloud Professional GURGAON, IN" [ref=e584] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=133189&source=WEB_Search_NA
+                    - generic [ref=e587]:
+                      - generic [ref=e588]: Consulting
+                      - generic [ref=e589]: Application Consultant-AWS Cloud
+                      - generic [ref=e590]: ProfessionalGURGAON, IN
+                - region "IBM Consulting Interns" [ref=e598]:
+                  - link "Software Engineering IBM Consulting Interns Internship QUEZON CITY, PH" [ref=e599] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=58347&source=WEB_Search_NA
+                    - generic [ref=e602]:
+                      - generic [ref=e603]: Software Engineering
+                      - generic [ref=e604]: IBM Consulting Interns
+                      - generic [ref=e605]: InternshipQUEZON CITY, PH
+                - region "Senior Java Developer - eSC/eDV Required" [ref=e613]:
+                  - link "Software Engineering Senior Java Developer - eSC/eDV Required Professional Multiple Cities" [ref=e614] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=110298&source=WEB_Search_NA
+                    - generic [ref=e617]:
+                      - generic [ref=e618]: Software Engineering
+                      - generic [ref=e619]: Senior Java Developer - eSC/eDV Required
+                      - generic [ref=e620]: ProfessionalMultiple Cities
+                - region "L3 Threat Response Analyst" [ref=e628]:
+                  - link "Consulting L3 Threat Response Analyst Professional Taguig City, PH" [ref=e629] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=135898&source=WEB_Search_NA
+                    - generic [ref=e632]:
+                      - generic [ref=e633]: Consulting
+                      - generic [ref=e634]: L3 Threat Response Analyst
+                      - generic [ref=e635]: ProfessionalTaguig City, PH
+                - region "Package Specialist-Salesforce Functional Operations" [ref=e643]:
+                  - link "Software Engineering Package Specialist-Salesforce Functional Operations Professional Hyderabad, IN" [ref=e644] [cursor=pointer]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobDetail?jobId=134384&source=WEB_Search_NA
+                    - generic [ref=e647]:
+                      - generic [ref=e648]: Software Engineering
+                      - generic [ref=e649]: Package Specialist-Salesforce Functional Operations
+                      - generic [ref=e650]: ProfessionalHyderabad, IN
+            - generic [ref=e658]:
+              - combobox [ref=e661] [cursor=pointer]:
+                - 'option "Items per page: 10"'
+                - 'option "Items per page: 20"'
+                - 'option "Items per page: 30" [selected]'
+              - generic [ref=e662]: 1 – 30 of 5,991 items
+              - generic [ref=e664]:
+                - link "Previous" [disabled]:
+                  - /url: javascript:void(0);
+                - link "Page 1" [ref=e665] [cursor=pointer]:
+                  - /url: javascript:void(0);
+                  - text: "1"
+                - link "Page 2" [ref=e666] [cursor=pointer]:
+                  - /url: javascript:void(0);
+                  - text: "2"
+                - link "Page 3" [ref=e667] [cursor=pointer]:
+                  - /url: javascript:void(0);
+                  - text: "3"
+                - link "..." [disabled]:
+                  - /url: javascript:void(0);
+                  - generic:
+                    - img "overflow-menu--horizontal"
+                - link "Next" [ref=e668] [cursor=pointer]:
+                  - /url: javascript:void(0);
+      - generic [ref=e674]:
+        - generic [ref=e676]:
+          - heading "Keep exploring." [level=2] [ref=e678]
+          - generic [ref=e679]:
+            - generic:
+              - list
+        - generic [ref=e685]:
+          - generic:
+            - generic [ref=e686]:
+              - heading "Talent Network" [level=4] [ref=e690]
+              - paragraph [ref=e694]: Stay up to date on career related news and events.
+              - link [ref=e696] [cursor=pointer]:
+                - /url: https://careers.ibm.com/en_US/globalform?source=WEB_Search_NA
+                - generic "join our talent network button" [ref=e697]:
+                  - link "Join our Talent Network" [ref=e698]:
+                    - /url: https://careers.ibm.com/en_US/globalform?source=WEB_Search_NA
+            - generic [ref=e704]:
+              - heading "Job Alerts" [level=4] [ref=e708]
+              - paragraph [ref=e712]: Get notified on job openings that match your skills.
+              - link [ref=e714] [cursor=pointer]:
+                - /url: https://careers.ibm.com/en_US/careers/JobAlerts?source=WEB_Search_NA
+                - generic "Job Alerts button" [ref=e715]:
+                  - link "Turn on Job Alerts" [ref=e716]:
+                    - /url: https://careers.ibm.com/en_US/careers/JobAlerts?source=WEB_Search_NA
+            - generic [ref=e722]:
+              - heading "Search Jobs" [level=4] [ref=e726]
+              - paragraph [ref=e730]: Come empower, invent and advance like an IBMer.
+              - link [ref=e732] [cursor=pointer]:
+                - /url: https://www.ibm.com/careers/search
+                - generic "Search jobs button" [ref=e733]:
+                  - link "Search jobs" [ref=e734]:
+                    - /url: https://www.ibm.com/careers/search
+            - generic [ref=e740]:
+              - heading "Locations" [level=4] [ref=e744]
+              - paragraph [ref=e748]: Discover countless stories of impact and collaboration.
+              - link [ref=e750] [cursor=pointer]:
+                - /url: https://www.ibm.com/careers/locations
+                - generic "Explore our Locations" [ref=e751]:
+                  - link "Explore our Locations" [ref=e752]:
+                    - /url: https://www.ibm.com/careers/locations
+    - contentinfo "footer" [ref=e761]:
+      - generic [ref=e765]:
+        - link "IBM logo" [ref=e767] [cursor=pointer]:
+          - /url: https://www.ibm.com/
+          - img "IBM Logo" [ref=e768]
+        - navigation "Footer navigation" [ref=e770]:
+          - list [ref=e771]:
+            - listitem [ref=e772]:
+              - generic:
+                - listitem [ref=e773]:
+                  - heading "Discover" [level=2] [ref=e774]
+                  - list [ref=e777]:
+                    - listitem [ref=e778]:
+                      - generic:
+                        - listitem [ref=e779]:
+                          - link "Products" [ref=e780] [cursor=pointer]:
+                            - /url: https://www.ibm.com/products?lnk=flatitem
+                        - listitem [ref=e781]:
+                          - link "Consulting services" [ref=e782] [cursor=pointer]:
+                            - /url: https://www.ibm.com/consulting?lnk=flatitem
+                        - listitem [ref=e783]:
+                          - link "Industries" [ref=e784] [cursor=pointer]:
+                            - /url: https://www.ibm.com/industries?lnk=flatitem
+                        - listitem [ref=e785]:
+                          - link "Case studies" [ref=e786] [cursor=pointer]:
+                            - /url: https://www.ibm.com/case-studies?lnk=flatitem
+                        - listitem [ref=e787]:
+                          - link "Financing" [ref=e788] [cursor=pointer]:
+                            - /url: https://www.ibm.com/financing?lnk=flatitem
+                        - listitem [ref=e789]:
+                          - link "Research" [ref=e790] [cursor=pointer]:
+                            - /url: https://research.ibm.com/?lnk=flatitem
+                - listitem [ref=e791]:
+                  - heading "Follow" [level=2] [ref=e792]
+                  - list [ref=e795]:
+                    - listitem [ref=e796]:
+                      - generic:
+                        - listitem [ref=e797]:
+                          - link "LinkedIn" [ref=e798] [cursor=pointer]:
+                            - /url: https://www.linkedin.com/company/ibm
+                        - listitem [ref=e799]:
+                          - link "X" [ref=e800] [cursor=pointer]:
+                            - /url: https://www.twitter.com/ibm
+                        - listitem [ref=e801]:
+                          - link "Instagram" [ref=e802] [cursor=pointer]:
+                            - /url: https://www.instagram.com/ibm
+                        - listitem [ref=e803]:
+                          - link "YouTube" [ref=e804] [cursor=pointer]:
+                            - /url: https://www.youtube.com/@IBM
+                        - listitem [ref=e805]:
+                          - link "Podcasts" [ref=e806] [cursor=pointer]:
+                            - /url: https://www.ibm.com/think/podcasts
+                - listitem [ref=e807]:
+                  - heading "Connect" [level=2] [ref=e808]
+                  - list [ref=e811]:
+                    - listitem [ref=e812]:
+                      - generic:
+                        - listitem [ref=e813]:
+                          - link "Business partners" [ref=e814] [cursor=pointer]:
+                            - /url: https://www.ibm.com/partnerplus/directory/companies
+                        - listitem [ref=e815]:
+                          - link "Documentation" [ref=e816] [cursor=pointer]:
+                            - /url: https://www.ibm.com/docs/en?lnk=flathl
+                        - listitem [ref=e817]:
+                          - link "Events" [ref=e818] [cursor=pointer]:
+                            - /url: https://www.ibm.com/events/
+                        - listitem [ref=e819]:
+                          - link "Newsletters" [ref=e820] [cursor=pointer]:
+                            - /url: https://www.ibm.com/subscribe/
+                        - listitem [ref=e821]:
+                          - link "Support" [ref=e822] [cursor=pointer]:
+                            - /url: https://www.ibm.com/mysupport/s/?language=en_US&lnk=flathl
+                        - listitem [ref=e823]:
+                          - link "IBM Community" [ref=e824] [cursor=pointer]:
+                            - /url: https://community.ibm.com/community/user/my-community
+                - listitem [ref=e825]:
+                  - heading "About" [level=2] [ref=e826]
+                  - list [ref=e829]:
+                    - listitem [ref=e830]:
+                      - generic:
+                        - listitem [ref=e831]:
+                          - link "Overview" [ref=e832] [cursor=pointer]:
+                            - /url: https://www.ibm.com/about/?lnk=flatitem
+                        - listitem [ref=e833]:
+                          - link "Careers" [ref=e834] [cursor=pointer]:
+                            - /url: https://www.ibm.com/careers/us-en?lnk=flathl
+                        - listitem [ref=e835]:
+                          - link "Investor relations" [ref=e836] [cursor=pointer]:
+                            - /url: https://www.ibm.com/investor?lnk=flatitem
+                        - listitem [ref=e837]:
+                          - link "Leadership" [ref=e838] [cursor=pointer]:
+                            - /url: https://newsroom.ibm.com/executive-bios
+                        - listitem [ref=e839]:
+                          - link "Newsroom" [ref=e840] [cursor=pointer]:
+                            - /url: https://newsroom.ibm.com/?lnk=flatitem
+                        - listitem [ref=e841]:
+                          - link "Security, privacy and trust" [ref=e842] [cursor=pointer]:
+                            - /url: https://www.ibm.com/trust?lnk=flatitem
+              - button "Select geographic area" [ref=e844] [cursor=pointer]:
+                - generic: United States — English
+      - navigation "Legal Navigation" [ref=e848]:
+        - list [ref=e850]:
+          - listitem [ref=e851]:
+            - generic:
+              - listitem [ref=e852]:
+                - link "Contact IBM" [ref=e853] [cursor=pointer]:
+                  - /url: https://www.ibm.com/contact/global
+              - listitem [ref=e854]:
+                - link "Privacy" [ref=e855] [cursor=pointer]:
+                  - /url: https://www.ibm.com/us-en/privacy
+              - listitem [ref=e856]:
+                - link "Terms of use" [ref=e857] [cursor=pointer]:
+                  - /url: https://www.ibm.com/legal?lnk=flg-tous-usen
+              - listitem [ref=e858]:
+                - link "Accessibility" [ref=e859] [cursor=pointer]:
+                  - /url: https://www.ibm.com/able/?lnk=flg-acce-usen
+              - complementary "Open Cookie Preferences Modal" [ref=e860]:
+                - link "Cookie Preferences, opens a dedicated popup modal window" [ref=e861] [cursor=pointer]: Cookie preferences and do not sell or share my personal information
+  - alert [ref=e873]
+  - banner "consent_blackbar":
+    - banner [ref=e874]:
+      - generic [ref=e877]:
+        - button "close icon" [ref=e879] [cursor=pointer]
+        - generic [ref=e880]:
+          - generic [ref=e884]:
+            - text: About cookies on this site
+            - generic [ref=e885]:
+              - generic [ref=e886]:
+                - text: Our websites require some cookies to function properly (required). In addition, other cookies may be used with your consent to analyze site usage, improve the user experience and for advertising. For more information, please review your
+                - link "cookie preferences" [ref=e887] [cursor=pointer]:
+                  - /url: javascript:void(0)
+                - text: options. By visiting our website, you agree to our processing of information as described in IBM’s
+                - link "privacy statement" [ref=e888] [cursor=pointer]:
+                  - /url: https://www.ibm.com/us-en/privacy/ccpa
+                - text: .
+              - generic [ref=e889]: In addition to the services they provide to IBM, certain IBM authorized partners may also use these cookies for their own purposes. This activity may qualify as a “sale” or "sharing" under the California Consumer Privacy Act “CCPA”. By selecting “Do not sell or share my personal information”, you are requesting IBM to use required cookies only.
+              - generic [ref=e890]:
+                - text: To provide a smooth navigation, your cookie preferences will be shared across the IBM web domains listed
+                - link "here" [ref=e891] [cursor=pointer]:
+                  - /url: "#truste_domain_list"
+                - text: .
+          - generic [ref=e892]:
+            - button "Accept All" [ref=e893] [cursor=pointer]
+            - button "Do not sell or share my personal information" [ref=e895] [cursor=pointer]
+  - button [ref=e898] [cursor=pointer]:
+    - paragraph [ref=e899]: Your privacy choices
+    - img "Your privacy choices" [ref=e900]
+  - generic:
+    - generic:
+      - complementary "Chat launcher":
+        - button "Open chat" [ref=e908] [cursor=pointer]

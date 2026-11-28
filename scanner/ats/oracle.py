@@ -168,7 +168,10 @@ def fetch(company: dict) -> list[dict]:
                     location=_locations(job),
                     team=_team(job),
                     posted_at=job.get("PostedDate"),
-                    description=strip_html(job.get("ShortDescriptionStr")),
+                    # Left empty on purpose: the list only carries an
+                    # 80-character teaser, and a non-empty description
+                    # stops the scan from fetching the full one.
+                    description="",
                     salary_context=_salary(job),
                 )
             )

@@ -8,8 +8,7 @@ import { useRef } from "react"
   it all at once — the sentence stays readable throughout, and assistive tech
   reads the plain word from the visually hidden copy.
 
-  Shared by the dashboard hero and the login page: it is the one piece of the
-  brand that moves, so both places have to move identically.
+  Used by the dashboard hero: it is the one piece of the brand that moves.
 */
 export function VanishingWord({ word }: { word: string }) {
   const letters = useRef<Array<HTMLSpanElement | null>>([])

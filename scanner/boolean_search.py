@@ -25,6 +25,8 @@ STANDARD_EXCLUDE_KEYWORDS = [
     "phd",
     "head",
     "architect",
+    "pharmacy",
+    "supervisor",
 ]
 
 GTM_EXCLUDE_KEYWORDS = [
@@ -41,6 +43,8 @@ GTM_EXCLUDE_KEYWORDS = [
     "phd",
     "head",
     "recruiter",
+    "pharmacy",
+    "supervisor",
 ]
 
 ROLE_CATEGORY_KEYWORDS = {
@@ -58,6 +62,10 @@ ROLE_CATEGORY_KEYWORDS = {
         "UI",
         "full-stack",
         "platform engineer",
+        "solution engineer",
+        "solutions engineer",
+        "forward deployed engineer",
+        "forward-deployed engineer",
         "SWE",
         "product engineer",
         "associate developer",
@@ -84,33 +92,6 @@ ROLE_CATEGORY_KEYWORDS = {
         "MS",
         "Co-op",
         "masters",
-    ],
-    "data_analyst": [
-        "data analyst",
-        "data analytics",
-        "AI data",
-        "business analyst",
-        "business data",
-        "business intelligence",
-        "BI analyst",
-        "reporting analyst",
-        "data reporting",
-        "analytics analyst",
-        "insights analyst",
-        "data insights analyst",
-        "product analyst",
-        "operations analyst",
-        "quantitative analyst",
-        "data quality analyst",
-        "data governance",
-        "data visualization",
-        "dashboard analyst",
-        "SQL",
-        "Excel",
-        "tableau",
-        "power BI",
-        "analytics consultant",
-        "data consultant",
     ],
     "data_engineer": [
         "data engineer",
@@ -188,7 +169,6 @@ ROLE_CATEGORY_KEYWORDS = {
 ROLE_CATEGORY_LABELS = {
     "software": "Software",
     "new_grad": "New Grad",
-    "data_analyst": "Data Analyst",
     "data_engineer": "Data Engineer",
     "ai_ml": "AI / ML",
     "gtm": "GTM",

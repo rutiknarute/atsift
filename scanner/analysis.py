@@ -22,7 +22,7 @@ from scanner.config import (
     OLLAMA_URL,
     USE_OLLAMA_ANALYSIS,
 )
-from scanner.experience import resolve_experience
+from scanner.experience import estimate_experience_years, resolve_experience
 from scanner.text import compact_list, compact_text, strip_html
 
 _SKILL_TERMS = (
@@ -101,20 +101,77 @@ def _deterministic_skills(description: str) -> list[str]:
     ][:15]
 
 
+_SALARY_NUMBER = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+_SALARY_VALUE = rf"(?:[$€£¥]\s*{_SALARY_NUMBER}\s*[kKmM]?|(?:USD|CAD|EUR|GBP)\s*{_SALARY_NUMBER}\s*[kKmM]?|{_SALARY_NUMBER}\s*[kKmM]?\s*(?:USD|CAD|EUR|GBP))"
+_SALARY_BARE = rf"(?:{_SALARY_NUMBER}\s*[kKmM]?)"
+_SALARY_RANGE = rf"(?:{_SALARY_VALUE}|{_SALARY_BARE})\s*(?:-|–|—|to|through)\s*(?:{_SALARY_VALUE}|{_SALARY_BARE})"
+_SALARY_LABEL = re.compile(
+    rf"\b(?:salary|compensation|pay|base\s+pay|base\s+salary|hourly\s+rate|rate)\b"
+    rf".{{0,180}}(?:{_SALARY_RANGE}|{_SALARY_VALUE}|{_SALARY_NUMBER}\s*(?:-|–|—|to)\s*{_SALARY_NUMBER})",
+    re.IGNORECASE,
+)
+_SALARY_MONEY = re.compile(
+    rf"(?:{_SALARY_RANGE}|{_SALARY_VALUE})",
+    re.IGNORECASE,
+)
+
+
 def _deterministic_salary(
     salary_context: str,
     sentences: list[str],
+    description: str = "",
 ) -> str:
-    if salary_context.strip():
-        return compact_text(salary_context, maximum=180)
+    """Return only compensation evidence present in ATS data or the JD.
+
+    This deliberately does not infer compensation. It accepts structured ATS
+    context first, then searches the complete plain-text JD (not the bounded
+    LLM prompt) for labeled ranges or currency values.
+    """
+    sources = [str(salary_context or ""), str(description or "")]
+
+    for index, source in enumerate(sources):
+        if not source.strip():
+            continue
+        plain = strip_html(source)
+        labeled = _SALARY_LABEL.search(plain)
+        if labeled:
+            return compact_text(labeled.group(0), maximum=180)
+        money = _SALARY_MONEY.search(plain)
+        if money and (
+            index == 0
+            or re.search(r"(?:salary|compensation|pay|base|rate|annual|hour)", plain, re.I)
+        ):
+            return compact_text(money.group(0), maximum=180)
 
     salary = _first_sentence(
         sentences,
-        r"(?:\$|usd\b|salary|compensation).{0,120}"
-        r"(?:\d[\d,.]*\s*(?:k|per year|annually)?)",
+        r"(?:\$|€|£|¥|usd\b|salary|compensation|pay|base\s+pay).{0,180}"
+        r"(?:\d[\d,.]*\s*(?:k|per year|annually|hourly)?)",
+    )
+    return salary or "Not listed."
+
+
+def _source_salary(job: dict) -> str:
+    return _deterministic_salary(
+        str(job.get("salary_context") or ""),
+        _description_sentences(job.get("description")),
+        strip_html(str(job.get("description") or "")),
     )
 
-    return salary or "Not listed."
+
+def _salary_is_unlisted(value: object) -> bool:
+    normalized = str(value or "").strip().casefold().rstrip(".")
+    return normalized in {
+        "",
+        "not listed",
+        "not available",
+        "not provided",
+        "not stated",
+        "not disclosed",
+        "none",
+        "unknown",
+        "n/a",
+    }
 
 
 def analysis_description(value: str | None) -> str:
@@ -233,6 +290,11 @@ def fallback_analysis(job: dict | None = None) -> dict:
         "key_tech_skills": skills,
         "experience_years": experience.text,
         "minimum_years": experience.minimum_years,
+        "estimated_years": (
+            estimate_experience_years(source_job.get("title"), description)
+            if experience.minimum_years is None
+            else None
+        ),
         "experience_fit": (
             "NO"
             if stop_after_experience
@@ -248,10 +310,7 @@ def fallback_analysis(job: dict | None = None) -> dict:
             "Verify the extracted requirements against the full posting "
             "before applying."
         ),
-        "salary": _deterministic_salary(
-            str(source_job.get("salary_context") or ""),
-            sentences,
-        ),
+        "salary": _source_salary(source_job),
         "team": compact_text(
             source_job.get("team"),
             default="Not listed.",
@@ -271,6 +330,14 @@ def normalize_analysis(result: dict, job: dict | None = None) -> dict:
         description=source_job.get("description"),
     )
     minimum_years = experience.minimum_years
+    estimated_years = (
+        estimate_experience_years(
+            source_job.get("title"),
+            source_job.get("description"),
+        )
+        if minimum_years is None
+        else None
+    )
 
     stop_after_experience = (
         minimum_years is not None
@@ -298,20 +365,18 @@ def normalize_analysis(result: dict, job: dict | None = None) -> dict:
     if us_location_eligible not in {"YES", "NO"}:
         us_location_eligible = "UNKNOWN"
 
-    salary = compact_text(
+    model_salary = compact_text(
         result.get("salary"),
         default="Not listed.",
         maximum=180,
     )
-
-    if salary.lower() in {
-        "not available",
-        "not provided",
-        "none",
-        "unknown",
-        "",
-    }:
-        salary = "Not listed."
+    source_salary = _source_salary(source_job)
+    # Explicit ATS/JD evidence is authoritative. A model cannot erase or
+    # contradict a stated range; when no range exists, retain its answer only
+    # if it is a concrete value, otherwise show the honest fallback.
+    salary = source_salary if not _salary_is_unlisted(source_salary) else (
+        model_salary if not _salary_is_unlisted(model_salary) else "Not listed."
+    )
 
     return {
         "us_location_eligible": us_location_eligible,
@@ -337,8 +402,14 @@ def normalize_analysis(result: dict, job: dict | None = None) -> dict:
             result.get("key_tech_skills"),
             maximum_items=15,
         ),
-        "experience_years": experience.text,
+        "experience_years": (
+            f"Not listed (estimated {estimated_years} "
+            f"{'year' if estimated_years == 1 else 'years'})"
+            if estimated_years is not None and experience.text == "Not clearly stated."
+            else experience.text
+        ),
         "minimum_years": minimum_years,
+        "estimated_years": estimated_years,
         "experience_fit": experience_fit,
         "stop_after_experience": stop_after_experience,
         "ats_keywords": compact_list(
@@ -355,7 +426,7 @@ def normalize_analysis(result: dict, job: dict | None = None) -> dict:
             default="Not listed.",
             maximum=160,
         ),
-        "analysis_failed": False,
+        "analysis_failed": bool(result.get("analysis_failed")),
     }
 
 
@@ -561,6 +632,7 @@ def get_job_analysis(
         isinstance(cached, dict)
         and cached.get("fingerprint") == fingerprint
         and isinstance(cached.get("analysis"), dict)
+        and not cached["analysis"].get("analysis_failed")
     ):
         normalized = normalize_analysis(cached["analysis"], job)
 
@@ -570,6 +642,9 @@ def get_job_analysis(
         return normalized
 
     analysis = analyze_job_with_ollama(job)
+
+    if analysis.get("analysis_failed"):
+        return analysis
 
     cache[uid] = {
         "fingerprint": fingerprint,

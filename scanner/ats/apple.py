@@ -131,7 +131,7 @@ def fetch(company: dict) -> list[dict]:
 
         dates = [job.get("postDateInGMT") for job in jobs if isinstance(job, dict)]
 
-        # Results are newest-first. The product cannot request more than 72
+        # Results are newest-first. The product cannot request more than 168
         # hours, so pages wholly older than that ceiling cannot affect a scan.
         if dates and not any(
             within_window(value, MAX_LOOKBACK_HOURS) for value in dates

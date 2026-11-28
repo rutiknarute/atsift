@@ -145,6 +145,12 @@ _STATE_ABBR = re.compile(
 # A bare "US" / "U.S." token, which the phrase markers miss in strings like
 # "Remote (US or Canada)".
 _US_TOKEN = re.compile(r"(?<!\w)u\.?s\.?a?(?!\w)", re.IGNORECASE)
+_INDIA_LOCATION = re.compile(
+    r"(?<!\w)(?:india|bangalore|bengaluru|hyderabad|mumbai|new delhi|"
+    r"delhi|gurgaon|gurugram|chennai|pune|noida|kolkata|ahmedabad|"
+    r"chandigarh|kochi|coimbatore|indore|jaipur|lucknow|surat)(?!\w)",
+    re.IGNORECASE,
+)
 
 
 def _normalize(location: str | None) -> str:
@@ -162,6 +168,11 @@ def screen_location(location: str | None) -> str:
 
     if not text:
         return "AMBIGUOUS"
+
+    # India is an explicit product exclusion. Check it before US signals so
+    # multi-region strings such as "Remote (US or India)" cannot leak through.
+    if _INDIA_LOCATION.search(text):
+        return "NON_US"
 
     # Order is the whole design here. Strong US signals are checked before
     # country names so that US places sharing a country's name still read as

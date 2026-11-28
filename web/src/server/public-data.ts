@@ -31,7 +31,3 @@ const normalizedJobs = Array.isArray(data.jobs)
 export function snapshotJobs(): Job[] {
   return normalizedJobs
 }
-
-export function snapshotScannedAt(): string | null {
-  return data.scanned_at ?? null
-}

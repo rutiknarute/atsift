@@ -21,17 +21,28 @@ rather than a timestamp parse.
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import timedelta
 from urllib.parse import urlparse
 
-from scanner.dates import now_utc
+from scanner.config import MAX_LOOKBACK_HOURS
+from scanner.dates import now_utc, within_window
 from scanner.http import BoardUnavailable, fetch_json
 from scanner.records import make_job
 from scanner.text import strip_html
 
 PAGE_LIMIT = 20
 MAX_PAGES = 250
+# Consecutive pages with nothing inside the widest scan window before paging
+# stops. Two, not one, so pinned postings on page one cannot end a read early.
+STALE_PAGES = 2
+# Pages sampled beyond a stale run, relative to it, to find a main list that
+# starts after a featured block. The longest featured block observed is nine
+# pages (Walmart), so the last sample reaches past that.
+LOOKAHEAD_PAGES = (3, 6, 10)
+
+logger = logging.getLogger(__name__)
 
 _RELATIVE = re.compile(
     r"(\d+)\s*\+?\s*(day|days|hour|hours|week|weeks|month|months)",
@@ -56,11 +67,28 @@ def parse_board_url(slug: str) -> tuple[str, str, str] | None:
     parsed = urlparse(text)
     host = parsed.netloc
 
-    if not host or "myworkdayjobs.com" not in host:
+    if not host or not any(
+        domain in host
+        for domain in ("myworkdayjobs.com", "myworkdaysite.com")
+    ):
         return None
 
-    tenant = host.split(".")[0]
     segments = [part for part in parsed.path.split("/") if part]
+
+    if "myworkdaysite.com" in host:
+        # Workday's newer public form is
+        # /en-US/recruiting/<tenant>/<board>/job/..., while its CXS API still
+        # uses /wday/cxs/<tenant>/<board>/jobs.
+        try:
+            recruiting = segments.index("recruiting")
+            tenant = segments[recruiting + 1]
+            board = segments[recruiting + 2]
+        except (ValueError, IndexError):
+            return None
+
+        return host, tenant, board
+
+    tenant = host.split(".")[0]
 
     if not segments:
         return None
@@ -71,7 +99,12 @@ def parse_board_url(slug: str) -> tuple[str, str, str] | None:
     return host, tenant, board
 
 
-def posting_url(origin: str, board: str, raw_path: str) -> str:
+def posting_url(
+    origin: str,
+    board: str,
+    raw_path: str,
+    tenant: str = "",
+) -> str:
     """
     The public URL a candidate can actually open.
 
@@ -84,6 +117,11 @@ def posting_url(origin: str, board: str, raw_path: str) -> str:
     """
 
     path = external_path(raw_path, board)
+
+    if "myworkdaysite.com" in origin:
+        prefix = f"/en-US/recruiting/{tenant}/{board}"
+
+        return f"{origin}{prefix}{path}" if path else f"{origin}{prefix}"
 
     if not path:
         return f"{origin}/{board}"
@@ -103,6 +141,16 @@ def external_path(path: str, board: str) -> str:
 
     if segments and _LOCALE.match(segments[0]):
         segments = segments[1:]
+
+    # Newer myworkdaysite URLs carry
+    # /recruiting/<tenant>/<board>/job/... instead of /<board>/job/....
+    # The CXS detail endpoint wants only /job/..., just like the classic URL.
+    if (
+        len(segments) >= 3
+        and segments[0].casefold() == "recruiting"
+        and segments[2].casefold() == board.casefold()
+    ):
+        segments = segments[3:]
 
     if segments and segments[0].casefold() == board.casefold():
         segments = segments[1:]
@@ -155,7 +203,64 @@ def parse_posted_on(value) -> object:
     return now - timedelta(days=amount * 30)
 
 
+def _page(endpoint: str, offset: int) -> dict:
+    return fetch_json(
+        endpoint,
+        method="POST",
+        json_body={
+            "appliedFacets": {},
+            "limit": PAGE_LIMIT,
+            "offset": offset,
+            "searchText": "",
+        },
+        headers={"Content-Type": "application/json"},
+    )
+
+
+def _newer_postings_ahead(endpoint: str, page: int, oldest_seen) -> bool:
+    """
+    Does a later page hold postings newer than the stale page just read?
+
+    Within a block ages only increase, so a newer posting further on means a
+    second block (the main list) starts between here and there.
+    """
+
+    if oldest_seen is None:
+        return False
+
+    for ahead in LOOKAHEAD_PAGES:
+        try:
+            payload = _page(endpoint, (page + ahead) * PAGE_LIMIT)
+        except BoardUnavailable:
+            return False
+        postings = payload.get("jobPostings") if isinstance(payload, dict) else None
+        if not isinstance(postings, list) or not postings:
+            return False
+        for job in postings:
+            posted_at = parse_posted_on(job.get("postedOn")) if isinstance(job, dict) else None
+            # A full day newer, so "3 Days Ago" computed a moment later
+            # than the page before it cannot look like a new block.
+            if posted_at is not None and posted_at - oldest_seen > timedelta(hours=12):
+                return True
+
+    return False
+
+
 def fetch(company: dict) -> list[dict]:
+    """
+    Read a board newest-first, as far back as the scanner's widest window.
+
+    Workday lists postings newest first, optionally after a "featured" block
+    of older postings (also newest first). Paging stops after STALE_PAGES
+    consecutive pages hold nothing inside MAX_LOOKBACK_HOURS, but only once a
+    look-ahead has shown no newer block further on. That keeps a 5,000-job
+    board to a few requests, which matters because Workday rate-limits.
+
+    `total` is only trustworthy on the first page: many tenants report 0 on
+    every later page, and it is capped at 2,000. It is never used to stop
+    before a short or empty page says the board has ended.
+    """
+
     parsed = parse_board_url(company["slug"])
 
     if parsed is None:
@@ -167,21 +272,23 @@ def fetch(company: dict) -> list[dict]:
 
     records: list[dict] = []
     seen_job_ids: set[str] = set()
-    offset = 0
-    pages = 0
+    stale_pages = 0
+    grace_pages = 0
+    looked_ahead = False
 
-    while pages < MAX_PAGES:
-        payload = fetch_json(
-            endpoint,
-            method="POST",
-            json_body={
-                "appliedFacets": {},
-                "limit": PAGE_LIMIT,
-                "offset": offset,
-                "searchText": "",
-            },
-            headers={"Content-Type": "application/json"},
-        )
+    for page in range(MAX_PAGES):
+        try:
+            payload = _page(endpoint, page * PAGE_LIMIT)
+        except BoardUnavailable as error:
+            # The first page decides whether the board is readable at all. A
+            # later failure (rate limit, paging-depth refusal) must not throw
+            # away the newest postings already read.
+            if page == 0:
+                raise
+            logger.warning(
+                "Workday %s stopped at page %d: %s", company.get("name"), page, error
+            )
+            break
 
         postings = (
             payload.get("jobPostings") if isinstance(payload, dict) else None
@@ -190,8 +297,9 @@ def fetch(company: dict) -> list[dict]:
         if not isinstance(postings, list) or not postings:
             break
 
-        pages += 1
         new_jobs = 0
+        fresh = 0
+        page_oldest = None
 
         for job in postings:
             if not isinstance(job, dict):
@@ -208,6 +316,15 @@ def fetch(company: dict) -> list[dict]:
             if not job_id:
                 continue
 
+            posted_at = parse_posted_on(job.get("postedOn"))
+
+            # An unparseable date might be fresh, so it keeps paging alive.
+            if posted_at is None or within_window(posted_at, MAX_LOOKBACK_HOURS):
+                fresh += 1
+
+            if posted_at is not None and (page_oldest is None or posted_at < page_oldest):
+                page_oldest = posted_at
+
             job_key = str(job_id)
 
             if job_key in seen_job_ids:
@@ -223,28 +340,40 @@ def fetch(company: dict) -> list[dict]:
                     company_slug=company["slug"],
                     job_id=job_id,
                     title=str(job.get("title") or "").strip(),
-                    url=posting_url(origin, board, path),
+                    url=posting_url(origin, board, path, tenant),
                     location=str(job.get("locationsText") or "").strip(),
                     team="",
-                    posted_at=parse_posted_on(job.get("postedOn")),
+                    posted_at=posted_at,
                     description="",
                 )
             )
 
         # A few broken tenants ignore the requested offset and repeat page
         # one forever. Stop as soon as a full response adds nothing new.
-        if new_jobs == 0:
+        if new_jobs == 0 or len(postings) < PAGE_LIMIT:
             break
 
-        if len(postings) < PAGE_LIMIT:
-            break
+        if fresh:
+            stale_pages = 0
+            grace_pages = 0
+        elif grace_pages:
+            # Crossing the rest of a featured block towards the main list.
+            grace_pages -= 1
+            if grace_pages == 0:
+                break
+        else:
+            stale_pages += 1
 
-        offset += PAGE_LIMIT
-
-        total = payload.get("total")
-
-        if isinstance(total, int) and offset >= total:
-            break
+        if stale_pages >= STALE_PAGES:
+            # Stale pages end the read only once the main list has been seen.
+            # Large boards open with a "featured" block of older postings
+            # (Walmart: about 170) before the newest-first main list begins,
+            # so look ahead once before giving up.
+            if looked_ahead or not _newer_postings_ahead(endpoint, page, page_oldest):
+                break
+            looked_ahead = True
+            stale_pages = 0
+            grace_pages = LOOKAHEAD_PAGES[-1] + 2
 
     return records
 

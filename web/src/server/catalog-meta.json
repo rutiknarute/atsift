@@ -2,25 +2,33 @@
   "datasets": [
     {
       "id": "core",
-      "label": "Core ATS boards \u00b7 Ashby, Greenhouse, Lever, SmartRecruiters, Workable & Rippling",
-      "count": 20483
+      "label": "Core ATS",
+      "count": 18078
     },
     {
       "id": "enterprise",
-      "label": "Enterprise ATS boards \u00b7 Workday, iCIMS, Oracle & more",
-      "count": 6797
+      "label": "Enterprise ATS",
+      "count": 3810
     },
     {
-      "id": "direct",
-      "label": "Company-owned career sites",
-      "count": 4
+      "id": "top",
+      "label": "Top",
+      "count": 105,
+      "description": "Merged official-careers catalog containing the canonical and broader retained company feeds."
     },
     {
-      "id": "expanded",
-      "label": "Expanded companies \u00b7 live-verified additional boards",
-      "count": 13717
+      "id": "top2",
+      "label": "Top 2",
+      "count": 27,
+      "description": "Verified official-careers feeds from the latest employer batch."
+    },
+    {
+      "id": "dream",
+      "label": "Dream",
+      "count": 35,
+      "description": "IBM, Morgan Stanley, JPMorganChase, Goldman Sachs, Salesforce, Databricks, Cloudflare, Qualcomm and Intel."
     }
   ],
-  "catalog_total": 41001,
-  "adapter_count": 17
+  "catalog_total": 22055,
+  "adapter_count": 41
 }

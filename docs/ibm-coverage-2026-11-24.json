@@ -1,0 +1,37 @@
+{
+  "checked_at": "2026-11-25T01:48:35.115060+00:00",
+  "source": "https://www.ibm.com/careers/search",
+  "coverage": {
+    "initial_total": 5991,
+    "documents_read": 5991,
+    "unique_jobs": 5991,
+    "bulk_pages": 12,
+    "reconciliation_pages": 2,
+    "remaining": 0
+  },
+  "elapsed_seconds": 19.04,
+  "locations": {
+    "NON_US": 4596,
+    "US": 1395
+  },
+  "missing_posting_dates": 0,
+  "missing_descriptions": 0,
+  "us_role_matches_by_window": {
+    "24": 0,
+    "48": 0,
+    "96": 2
+  },
+  "date_precision": "day (UTC midnight normalization; no exact posting hour)",
+  "dashboard_scan": {
+    "state": "done",
+    "dataset": "ibm",
+    "lookback_hours": 96.0,
+    "analysis_mode": "fast",
+    "companies_done": 1,
+    "companies_total": 1,
+    "board_errors": 0,
+    "matches": 2,
+    "started_at": "2026-11-25T01:49:09.319464+00:00",
+    "finished_at": "2026-11-25T01:49:30.868957+00:00"
+  }
+}

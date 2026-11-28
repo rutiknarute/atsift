@@ -25,7 +25,7 @@ const LIVE_PROMPTS = [
   },
   {
     icon: ShieldCheck,
-    text: "Data analyst jobs that don't block OPT",
+    text: "Data engineer jobs that don't block OPT",
   },
   {
     icon: MapPin,
@@ -35,7 +35,7 @@ const LIVE_PROMPTS = [
 
 const SAMPLE_PROMPTS = [
   { icon: Clock, text: "React roles in this sample" },
-  { icon: ShieldCheck, text: "Data analyst roles marked OPT eligible" },
+  { icon: ShieldCheck, text: "Data engineer roles marked OPT eligible" },
   { icon: MapPin, text: "AI/ML roles with listed experience" },
 ]
 
@@ -43,15 +43,17 @@ const transport = new DefaultChatTransport({ api: "/api/chat" })
 
 export function JobScout({
   sampleMode = false,
+  initiallyOpen = false,
   onApply,
   applied,
 }: {
   sampleMode?: boolean
+  initiallyOpen?: boolean
   /* Clicking Apply here marks the role the same way the results list does. */
   onApply?: (uid: string) => void
   applied?: (uid: string) => boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initiallyOpen)
   const [input, setInput] = useState("")
   const panelId = useId()
   const inputRef = useRef<HTMLTextAreaElement>(null)

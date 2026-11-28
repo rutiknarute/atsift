@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Clock,
   Database,
-  Eye,
   Loader2,
   Lock,
   RefreshCw,
@@ -34,8 +33,6 @@ interface RunConsoleProps {
   */
   activeLookbackHours?: number | null
   activeDataset?: string | null
-  /* Demo visitors can browse but not start work. */
-  demo?: boolean
   onRun: () => void
   onStop: () => void
 }
@@ -54,7 +51,6 @@ export function RunConsole({
   scannerAvailable,
   activeLookbackHours = null,
   activeDataset = null,
-  demo = false,
   onRun,
   onStop,
 }: RunConsoleProps) {
@@ -77,12 +73,15 @@ export function RunConsole({
   const frozenDatasetLabel = meta.datasets.find(
     (option) => option.id === frozenDataset,
   )?.label
+  const selectedDataset = meta.datasets.find(
+    (option) => option.id === (frozenDataset ?? dataset),
+  )
 
   return (
     <fieldset className="flex flex-col items-center gap-3">
       <legend className="sr-only">Configure and run a job-board scan</legend>
 
-      <div className="grid w-full max-w-4xl gap-3 text-left sm:grid-cols-[13rem_minmax(16rem,1fr)_auto] sm:items-center">
+      <div className="grid w-full max-w-5xl gap-4 text-left sm:grid-cols-[minmax(12rem,0.8fr)_minmax(18rem,1.4fr)_auto] sm:items-end">
         {frozenLookback !== null ? (
           <LockedField
             label="Time window"
@@ -123,7 +122,7 @@ export function RunConsole({
           />
         )}
 
-        {running && !demo ? (
+        {running ? (
           <button
             type="button"
             onClick={onStop}
@@ -164,11 +163,6 @@ export function RunConsole({
             )}
             {starting ? "Starting…" : "Run fresh scan"}
           </button>
-        ) : demo ? (
-          <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-line bg-brand-soft px-5 text-sm font-medium text-brand-deep">
-            <Eye aria-hidden="true" className="size-4" />
-            Browsing only
-          </span>
         ) : (
           <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-5 text-sm font-medium text-muted">
             <Archive aria-hidden="true" className="size-4" />
@@ -177,37 +171,54 @@ export function RunConsole({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-        <label htmlFor="analysis-mode" className="font-medium text-muted">Screening</label>
-        <select id="analysis-mode" value={analysisMode} disabled={controlsDisabled}
+      {(frozenDataset ?? dataset) === "ibm" && (
+        <p className="max-w-5xl text-sm leading-relaxed text-muted">
+          {selectedDataset?.description}{" "}
+          Reads IBM’s complete worldwide board, then applies your role, US-location,
+          and time filters. IBM reports posting dates by day; use 2–7 days to
+          avoid missing same-day roles. Exact hourly posting times are unavailable.
+        </p>
+      )}
+
+      <div className="grid w-full max-w-5xl gap-2 rounded-xl border border-line-soft bg-surface-2/45 p-3 text-left sm:grid-cols-[auto_minmax(14rem,20rem)_1fr] sm:items-center sm:gap-4">
+        <label htmlFor="analysis-mode" className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+          Screening
+        </label>
+        <select
+          id="analysis-mode"
+          value={analysisMode}
+          disabled={controlsDisabled}
           onChange={(event) => onAnalysisModeChange(event.target.value as "fast" | "full")}
-          className="min-h-11 max-w-full rounded-xl border border-line bg-surface px-3 text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60">
+          className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-medium text-text transition-colors hover:border-faint focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
+        >
           <option value="fast">Fast · posting rules</option>
           <option value="full">Full · local AI analysis</option>
         </select>
-        {analysisMode === "full" && <span className="max-w-md text-xs text-muted">Adds AI screening and summaries. Local model analysis takes longer.</span>}
+        <span className="text-xs leading-relaxed text-muted">
+          {analysisMode === "full"
+            ? "AI screening"
+            : "Posting rules"}
+        </span>
       </div>
 
-      <p
-        aria-live="polite"
-        className="flex max-w-2xl items-start justify-center gap-2 text-center text-sm leading-relaxed text-muted"
-      >
+      {(running || !scannerAvailable) && (
+        <p
+          aria-live="polite"
+          className="flex max-w-2xl items-start justify-center gap-2 text-center text-sm leading-relaxed text-muted"
+        >
         <span
           className={cn(
             "mt-[0.45rem] size-1.5 shrink-0 rounded-full",
-            running || scannerAvailable || demo ? "bg-brand" : "bg-faint",
+            running || scannerAvailable ? "bg-brand" : "bg-faint",
           )}
         />
         {running
-          ? "Scanning now — roles appear below as each one is screened. You can stop at any time and keep what has landed."
-          : demo
-            ? "You are on the demo account. Browse everything below; starting a scan needs the owner's sign-in."
-            : scannerAvailable
-              ? dataset === "expanded"
-                ? `Ready to check ${(meta.datasets.find((d) => d.id === dataset)?.count ?? 0).toLocaleString()} additional verified boards. This catalog includes international employers; results still require a confirmed US location.`
-                : `Ready to sweep ${(meta.datasets.find((d) => d.id === dataset)?.count ?? 0).toLocaleString()} job boards.`
-              : "The live scanner is offline. You can still browse the packaged sample below."}
-      </p>
+          ? "Scanning…"
+          : scannerAvailable
+                ? ""
+                : "Scanner offline."}
+        </p>
+      )}
     </fieldset>
   )
 }
@@ -228,7 +239,9 @@ function LockedField({
 }) {
   return (
     <div className="block min-w-0">
-      <span className="sr-only">{label} (locked while scanning)</span>
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+        {label}
+      </span>
       <span className="relative block">
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">
           {icon}
@@ -270,12 +283,9 @@ function Picker({
 }) {
   return (
     <label className="block min-w-0">
-      {/*
-        The selected option already says what the control does ("Scan last 24
-        hours"), so the caption above it was repeating itself. It stays for
-        screen readers, which only get the control, not the layout.
-      */}
-      <span className="sr-only">{label}</span>
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+        {label}
+      </span>
       <span className="relative block">
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2">
           {icon}

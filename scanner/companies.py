@@ -12,7 +12,15 @@ from scanner.config import (
     DEFAULT_DATASET,
 )
 
-DIRECT_ATS = frozenset({"apple", "atlassian", "ibm"})
+# These ATS identifiers are allowed in the official-company catalog. The row's
+# source_url remains the first-party careers page even when its public feed is
+# backed by a documented vendor such as Workday or Greenhouse.
+DIRECT_ATS = frozenset({
+    "apple", "asml", "atlassian", "ibm", "microsoft", "google", "tesla",
+    "eightfold", "jibe", "avature", "oracle", "workday", "greenhouse",
+    "successfactors", "smartrecruiters", "lever", "tiktok", "playstation", "square",
+    "amazon", "cbre", "cbre_gws", "dhl", "site_jsonld", "walmart_global_tech", "disney_studios", "cigna_healthcare", "workday_adaptive", "sony_electronics", "splunk",
+})
 
 # Multi-tenant platforms aimed at large/enterprise employers. Everything else
 # reusable (Ashby, Greenhouse, Lever, Rippling, SmartRecruiters, Workable) is
@@ -20,7 +28,13 @@ DIRECT_ATS = frozenset({"apple", "atlassian", "ibm"})
 ENTERPRISE_ATS = frozenset(
     {"workday", "icims", "oracle", "avature", "successfactors", "jibe"}
 )
-CORE_ATS = frozenset(SUPPORTED_ATS) - ENTERPRISE_ATS - DIRECT_ATS
+CORE_ATS = frozenset(
+    {"ashby", "greenhouse", "join", "lever", "rippling", "smartrecruiters", "workable"}
+)
+# Adapters that serve one company's own career site. DIRECT_ATS is wider: it
+# also lists the shared platforms an official-careers row is *allowed* to use,
+# so it must never decide where a shared-platform board is filed.
+DEDICATED_ATS = (frozenset(SUPPORTED_ATS) | DIRECT_ATS) - CORE_ATS - ENTERPRISE_ATS
 
 
 def resolve_dataset(dataset_id: str | None) -> str:
@@ -37,8 +51,9 @@ def dataset_for_ats(ats: str | None) -> str:
     six reusable platforms (Ashby, Greenhouse, Lever, Rippling,
     SmartRecruiters, Workable), "enterprise" for the larger multi-tenant
     platforms (Workday, iCIMS, Oracle, Avature, SuccessFactors, Jibe), and
-    "direct" for dedicated company-specific adapters (Apple, IBM, and
-    Atlassian's direct listings feed). A board no adapter covers goes to
+    "direct" for official company career-site feeds (including the dedicated
+    Apple, ASML, IBM, Microsoft, Google, Tesla, and Eightfold-backed portals).
+    A board no adapter covers goes to
     "plus" — kept, but knowingly unscannable.
 
     This is the floor, not the whole rule: `scripts/import_companies.py
@@ -52,33 +67,63 @@ def dataset_for_ats(ats: str | None) -> str:
 
     key = str(ats or "").strip().lower()
 
-    if key in DIRECT_ATS:
-        return "direct"
+    # Shared platforms first: a Greenhouse or Workday board belongs with the
+    # other boards of its platform even though official-careers rows may also
+    # use those platforms.
+    if key in CORE_ATS:
+        return "core"
 
     if key in ENTERPRISE_ATS:
         return "enterprise"
 
-    return "core" if key in CORE_ATS else "plus"
+    return "direct" if key in DEDICATED_ATS else "plus"
 
 
-@lru_cache(maxsize=8)
+def interleave_by_provider(companies) -> list[dict]:
+    """
+    Spread each provider's boards evenly through the scan order.
+
+    Providers are paced separately (see `scanner.http.PROVIDER_LANES`). A
+    catalog that lists thousands of one provider's boards back to back would
+    park every worker behind that provider's limit while the rest sat idle,
+    so a scan would take the sum of the provider times instead of the longest.
+    """
+
+    groups: dict[str, list[dict]] = {}
+
+    for company in companies:
+        groups.setdefault(str(company.get("ats") or ""), []).append(company)
+
+    ordered = [
+        ((index + 0.5) / len(rows), order, index, row)
+        for order, rows in enumerate(groups.values())
+        for index, row in enumerate(rows)
+    ]
+    ordered.sort(key=lambda item: item[:3])
+
+    return [row for *_position, row in ordered]
+
+
 def load_companies(dataset_id: str = DEFAULT_DATASET) -> tuple[dict, ...]:
-    """
-    Read a catalog as (name, ats, slug) rows.
-
-    Cached — the file is static during a run and gets read on every scan.
-    """
-
+    """Read a catalog, refreshing automatically after imports or replacement."""
     dataset = resolve_dataset(dataset_id)
     path = COMPANY_DATASET_PATHS[dataset]
-
-    if not path.exists():
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
         return ()
+    rows = _read_catalog(str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    method = COMPANY_DATASETS[dataset].get("ibm_method")
+    # Selection changes retrieval, not the company slug or job identity.
+    return tuple({**row, "ibm_method": method} for row in rows) if method else rows
 
+
+@lru_cache(maxsize=16)
+def _read_catalog(path: str, mtime_ns: int, size: int, inode: int) -> tuple[dict, ...]:
     companies: list[dict] = []
     seen: set[tuple[str, str]] = set()
 
-    with open(path, newline="", encoding="utf-8") as handle:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         for row in csv.DictReader(handle):
             name = str(row.get("name") or "").strip()
             ats = str(row.get("ats") or "").strip().lower()
@@ -88,7 +133,7 @@ def load_companies(dataset_id: str = DEFAULT_DATASET) -> tuple[dict, ...]:
             if not name or not ats or not slug:
                 continue
 
-            key = (ats, slug)
+            key = (ats, slug.casefold())
 
             if key in seen:
                 continue
@@ -116,6 +161,7 @@ def dataset_summary() -> list[dict]:
                 "id": dataset_id,
                 "label": config["label"],
                 "count": len(load_companies(dataset_id)),
+                **({"description": config["description"]} if config.get("description") else {}),
             }
         )
 

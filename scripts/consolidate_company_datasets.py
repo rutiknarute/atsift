@@ -24,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from scanner.ats import SUPPORTED_ATS  # noqa: E402
-from scanner.companies import DIRECT_ATS, ENTERPRISE_ATS  # noqa: E402
+from scanner.companies import dataset_for_ats  # noqa: E402
 
 DATA_DIR = BASE_DIR / "data"
 SOURCE_PATHS = (
@@ -72,12 +72,7 @@ def consolidate(rows: list[dict]) -> dict[str, list[dict]]:
         if ats not in SUPPORTED_ATS:
             raise ValueError(f"unsupported ATS in source catalogs: {ats}")
 
-        if ats in DIRECT_ATS:
-            dataset = "direct"
-        elif ats in ENTERPRISE_ATS:
-            dataset = "enterprise"
-        else:
-            dataset = "core"
+        dataset = dataset_for_ats(ats)
 
         key = (ats, row["slug"].casefold())
         existing = catalogs[dataset].get(key)

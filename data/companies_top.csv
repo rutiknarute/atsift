@@ -1,0 +1,106 @@
+name,ats,slug,source_url
+AMD,jibe,https://careers.amd.com,https://careers.amd.com/careers-home/jobs/
+Google,google,google,https://careers.google.com/jobs/results/
+Adobe,workday,https://adobe.wd5.myworkdayjobs.com/external_experienced,https://careers.adobe.com/us/en/search-results
+Oracle,oracle,https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch,https://careers.oracle.com/en/sites/jobsearch
+Meta,meta,meta,https://www.metacareers.com/jobs
+Microsoft,microsoft,microsoft,https://apply.careers.microsoft.com/careers?domain=microsoft.com
+NVIDIA,eightfold,https://jobs.nvidia.com,https://jobs.nvidia.com/
+Uber,oracle,https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1,https://www.uber.com/us/en/careers/
+Cisco,workday,https://cisco.wd5.myworkdayjobs.com/cisco_careers,https://jobs.cisco.com/jobs/SearchJobs/
+SAP,sitemap_jobs,https://jobs.sap.com/en/jobs/sitemap.xml,https://jobs.sap.com/en/jobs/
+Palantir,lever,palantir,https://www.palantir.com/careers/open-roles/
+Apple,apple,apple,
+ServiceNow,smartrecruiters,servicenow,https://careers.servicenow.com/jobs/
+Airbnb,greenhouse,airbnb,https://careers.airbnb.com/positions/
+PayPal,workday,https://paypal.wd1.myworkdayjobs.com/jobs,https://www.paypal.com/us/webapps/mpp/jobs
+Lyft,greenhouse,lyft,https://www.lyft.com/careers
+Stripe,greenhouse,stripe,https://stripe.com/jobs/search
+Atlassian,atlassian,https://www.atlassian.com/endpoint/careers/listings,
+Capital One,workday,https://capitalone.wd12.myworkdayjobs.com/Capital_One,https://www.capitalonecareers.com/
+Visa,workday,https://visa.wd5.myworkdayjobs.com/Visa,https://www.visa.com/careers
+Hewlett Packard Enterprise,workday,https://hpe.wd5.myworkdayjobs.com/Jobsathpe,https://careers.hpe.com/us/en
+Palo Alto Networks,workday,https://paloaltonetworks.wd5.myworkdayjobs.com/panwexternalcareers,https://jobs.paloaltonetworks.com/
+Autodesk,eightfold,https://jobs.autodesk.com,https://jobs.autodesk.com/careers
+Motorola Solutions,workday,https://motorolasolutions.wd5.myworkdayjobs.com/Careers,https://www.motorolasolutions.com/careers
+Pinterest,greenhouse,pinterest,https://www.pinterestcareers.com/jobs/
+Sony Interactive Entertainment,greenhouse,sonyinteractiveentertainmentglobal,https://careers.playstation.com/teams/
+Square,square,block,https://block.xyz/careers/jobs/
+Snap Inc.,workday,https://wd1.myworkdaysite.com/en-US/recruiting/snapchat/snap,https://www.snap.com/en-US/careers
+Google DeepMind,google,deepmind,https://deepmind.google/careers/
+Lenovo,avature,https://jobs.lenovo.com/en_US/careers,https://jobs.lenovo.com/en_US/careers
+Dropbox,greenhouse,dropbox,https://www.dropbox.jobs/en/jobs
+Block,greenhouse,block,https://block.xyz/careers/jobs/
+Sony,workday,https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers,https://www.sony.com/en/SonyInfo/Careers/
+Sony Electronics,sony_electronics,https://sonyglobal.wd1.myworkdayjobs.com/SonyGlobalCareers,https://electronics.sony.com/careers
+Sony Pictures Entertainment,workday,https://spe.wd1.myworkdayjobs.com/SonyPicturesEntertainment,https://www.sonypicturesjobs.com/
+LinkedIn,smartrecruiters,linkedin3,https://careers.linkedin.com/
+Dell Technologies,oracle,https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers,https://jobs.dell.com/
+Splunk,splunk,https://broadcom.wd1.myworkdayjobs.com/External_Career,https://www.splunk.com/en_us/careers.html
+Coinbase,greenhouse,coinbase,https://www.coinbase.com/careers/positions
+Sony Music Entertainment,greenhouse,sonymusicentertainment,https://www.sonymusic.com/careers/
+Samsung Semiconductor,greenhouse,samsungsemiconductor,https://semiconductor.samsung.com/about-us/careers/
+Samsung Electronics,workday,https://sec.wd3.myworkdayjobs.com/Samsung_Careers,https://www.samsung.com/us/about-us/careers/
+Samsung Research America,greenhouse,samsungresearchamerica,https://research.samsung.com/careers
+Walmart,workday,https://walmart.wd504.myworkdayjobs.com/WalmartExternal,https://careers.walmart.com/us/en/jobs/
+Deloitte,avature,https://apply.deloitte.com/en_US/careers,https://apply.deloitte.com/en_US/careers/
+EY,successfactors,https://careers.ey.com/ey,https://careers.ey.com/ey/
+Amazon Web Services (AWS),amazon,aws,https://www.amazon.jobs/en-gb/amazon-web-services
+Bank of America,workday,https://ghr.wd1.myworkdayjobs.com/Lateral-US,https://careers.bankofamerica.com/en-us/job-search
+T-Mobile,workday,https://tmobile.wd1.myworkdayjobs.com/External,https://www.t-mobile.com/careers
+Wells Fargo,workday,https://wf.wd1.myworkdayjobs.com/WellsFargoJobs,https://www.wellsfargojobs.com/
+Citi,workday,https://citi.wd5.myworkdayjobs.com/2,https://jobs.citi.com/
+AT&T,workday,https://att.wd1.myworkdayjobs.com/ATTGeneral,https://www.att.jobs/
+Medtronic,workday,https://medtronic.wd1.myworkdayjobs.com/MedtronicCareers,https://www.medtronic.com/us-en/our-company/careers.html
+Ford Motor Company,oracle,https://efds.fa.em5.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1,https://www.careers.ford.com/
+Accenture,workday,https://accenture.wd103.myworkdayjobs.com/accenturecareers,https://www.accenture.com/us-en/careers
+Netflix,eightfold,https://explore.jobs.netflix.net,https://jobs.netflix.com/
+General Motors,workday,https://generalmotors.wd5.myworkdayjobs.com/careers_gm,https://search-careers.gm.com/en/
+Pfizer,workday,https://pfizer.wd1.myworkdayjobs.com/PfizerCareers,https://www.pfizer.com/about/careers
+Anthropic,greenhouse,anthropic,https://www.anthropic.com/careers
+Broadcom,workday,https://broadcom.wd1.myworkdayjobs.com/External_Career,https://www.broadcom.com/company/careers
+The Walt Disney Company,phenom,https://join.disneycareers.com/global/en/search-results,https://jobs.disneycareers.com/
+Waymo,greenhouse,waymo,https://careers.withwaymo.com/
+UnitedHealth Group,sitemap_jobs,https://careers.unitedhealthgroup.com,https://careers.unitedhealthgroup.com/
+SAS,icims,careers-sas.icims.com,https://www.sas.com/en_us/careers.html
+Cohere Health,greenhouse,coherehealth,https://coherehealth.com/careers/
+DHL,phenom,https://careers.dhl.com/global/en/search-results,https://careers.dhl.com/global/en/search-results
+John Deere,successfactors,https://jobs.deere.com,https://www.deere.com/en/our-company/careers/
+Kaiser Permanente,sitemap_jobs,https://www.kaiserpermanentejobs.org,https://www.kaiserpermanentejobs.org/search-jobs
+Costco Wholesale,jibe,https://careers.costco.com,https://www.costco.com/jobs.html
+Starbucks,eightfold,https://starbucks.eightfold.ai,https://apply.starbucks.com/
+Comcast,smartrecruiters,comcastcareercenter,https://jobs.comcast.com/
+Target,workday,https://target.wd5.myworkdayjobs.com/targetcareers,https://corporate.target.com/careers
+Cardinal Health,workday,https://cardinalhealth.wd1.myworkdayjobs.com/ext,https://jobs.cardinalhealth.com/
+ADP,sitemap_jobs,https://jobs.adp.com,https://jobs.adp.com/
+Nike,workday,https://nike.wd1.myworkdayjobs.com/nke,https://jobs.nike.com/
+Siemens Healthineers,phenom,https://careers.siemens-healthineers.com/global/en/search-results,https://careers.siemens-healthineers.com/global/en/
+The Home Depot,workday,https://homedepot.wd5.myworkdayjobs.com/CareerDepot,https://careers.homedepot.com/
+Honeywell,oracle,https://ibqbjb.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Honeywell,https://careers.honeywell.com/
+Stryker,workday,https://stryker.wd1.myworkdayjobs.com/strykercareers,https://careers.stryker.com/
+GE HealthCare,workday,https://gehc.wd5.myworkdayjobs.com/GEHC_ExternalSite,https://jobs.gecareers.com/healthcare
+Merck,workday,https://msd.wd5.myworkdayjobs.com/SearchJobs,https://www.merck.com/careers/
+Siemens,avature,https://jobs.siemens.com/en_US/externaljobs,https://jobs.siemens.com/en_US/externaljobs/SearchJobs
+American Express,oracle,https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1,https://www.americanexpress.com/en-us/careers/
+Philips,workday,https://philips.wd3.myworkdayjobs.com/jobs-and-careers,https://www.careers.philips.com/
+S&P Global,workday,https://spgi.wd5.myworkdayjobs.com/spgi_careers,https://www.spglobal.com/en/careers
+Elastic,greenhouse,elastic,https://www.elastic.co/about/careers
+Siemens Energy,avature,https://jobs.siemens-energy.com/en_US/jobs/Jobs,https://jobs.siemens-energy.com/en_US/jobs
+Workday,workday,https://workday.wd5.myworkdayjobs.com/Workday,https://www.workday.com/en-us/company/careers.html
+Toyota North America,workday,https://toyota.wd503.myworkdayjobs.com/TMNA,https://www.toyota.com/usa/careers
+American Airlines,successfactors,https://jobs.aa.com,https://jobs.aa.com/
+Kimberly-Clark,workday,https://kimberlyclark.wd1.myworkdayjobs.com/GLOBAL,https://www.kimberly-clark.com/en-us/careers
+United Airlines,phenom,https://careers.united.com/us/en/search-results,https://careers.united.com/
+The Estée Lauder Companies Inc.,eightfold,https://careers.elcompanies.com,https://www.elcompanies.com/en/careers
+Syneos Health,workday,https://syneoshealth.wd12.myworkdayjobs.com/syneos_health_external_site,https://www.syneoshealth.com/careers
+Zoom,workday,https://zoom.wd5.myworkdayjobs.com/Zoom,https://careers.zoom.us/
+Alaska Airlines,icims,corporatejobs-alaskaair.icims.com,https://careers.alaskaair.com/
+MongoDB,greenhouse,mongodb,https://www.mongodb.com/careers
+The Cigna Group,workday,https://cigna.wd5.myworkdayjobs.com/cignacareers,https://jobs.thecignagroup.com/
+Hyundai AutoEver America,jazzhr,https://hyundaiautoeveramerica.applytojob.com,https://www.hyundai-autoever.com/eng/careers/recruit.hd
+Nissan Motor Corporation,workday,https://alliance.wd3.myworkdayjobs.com/nissanjobs,https://www.nissan-global.com/EN/COMPANY/CAREER/
+Airbus,workday,https://ag.wd3.myworkdayjobs.com/Airbus,https://www.airbus.com/en/careers
+"American Honda Motor Company, Inc.",phenom,https://careers.honda.com/us/en/search-results,https://jobs.honda.com/
+Southwest Airlines,workday,https://swa.wd1.myworkdayjobs.com/external,https://careers.southwestair.com/
+BMW Group,bmw,bmw,https://www.bmwgroup.jobs/us/en/jobs.html
+CVS Health,workday,https://cvshealth.wd1.myworkdayjobs.com/CVS_Health_Careers,https://jobs.cvshealth.com/us/en

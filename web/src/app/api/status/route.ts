@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 
 import { fetchScanner, scannerAvailable } from "@/server/scanner-client"
 import type { ScanStatus } from "@/lib/types"
-import { requireSession } from "@/server/guard"
 
 const IDLE: ScanStatus = {
   state: "idle",
@@ -13,6 +12,7 @@ const IDLE: ScanStatus = {
   jobs_found: 0,
   boards_with_jobs: 0,
   board_errors: 0,
+  board_error_details: [],
   title_matches: 0,
   non_us_jobs: 0,
   date_matches: 0,
@@ -27,10 +27,6 @@ const IDLE: ScanStatus = {
 }
 
 export async function GET() {
-  const denied = await requireSession()
-
-  if (denied) return denied
-
   if (!(await scannerAvailable())) {
     return NextResponse.json({ ...IDLE, scanner_available: false })
   }

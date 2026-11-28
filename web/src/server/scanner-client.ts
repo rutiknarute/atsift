@@ -10,6 +10,7 @@ import "server-only"
 const HEALTH_TTL_MS = 10_000
 
 let healthCache: { ok: boolean; at: number } | null = null
+let healthPending: Promise<boolean> | null = null
 
 export function scannerBaseUrl(): string | null {
   const raw = process.env.SCANNER_API_BASE_URL?.trim()
@@ -34,6 +35,16 @@ export async function fetchScanner<T>(
   init: RequestInit = {},
   timeoutMs = 20_000,
 ): Promise<T> {
+  const response = await fetchScannerResponse(path, init, timeoutMs)
+  if (!response.ok) throw new Error(`Scanner responded ${response.status}`)
+  return (await response.json()) as T
+}
+
+export async function fetchScannerResponse(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 20_000,
+): Promise<Response> {
   const base = scannerBaseUrl()
 
   if (!base) throw new Error("No scanner configured.")
@@ -53,11 +64,7 @@ export async function fetchScanner<T>(
       },
     })
 
-    if (!response.ok) {
-      throw new Error(`Scanner responded ${response.status}`)
-    }
-
-    return (await response.json()) as T
+    return response
   } finally {
     clearTimeout(timer)
   }
@@ -73,6 +80,13 @@ export async function scannerAvailable(): Promise<boolean> {
   if (healthCache && now - healthCache.at < HEALTH_TTL_MS) {
     return healthCache.ok
   }
+
+  // Initial meta, status and jobs requests share the same health probe.
+  healthPending ??= probeHealth(base).finally(() => { healthPending = null })
+  return healthPending
+}
+
+async function probeHealth(base: string): Promise<boolean> {
 
   let ok = false
   const controller = new AbortController()
@@ -91,7 +105,7 @@ export async function scannerAvailable(): Promise<boolean> {
     clearTimeout(timer)
   }
 
-  healthCache = { ok, at: now }
+  healthCache = { ok, at: Date.now() }
 
   return ok
 }

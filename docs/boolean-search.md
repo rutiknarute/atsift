@@ -46,14 +46,14 @@ Applied *after* the include match. Two variants.
 
 ```
 senior, sr, lead, staff, manager, principal, director,
-vp, vice president, embedded, phd, head, architect
+vp, vice president, embedded, phd, head, architect, pharmacy, supervisor
 ```
 
 **GTM** — drops `architect`, adds `recruiter`:
 
 ```
 senior, sr, lead, staff, manager, principal, director,
-vp, vice president, embedded, phd, head, recruiter
+vp, vice president, embedded, phd, head, recruiter, pharmacy, supervisor
 ```
 
 ## Categories
@@ -62,7 +62,8 @@ vp, vice president, embedded, phd, head, recruiter
 ```
 software, AI software, application developer, SDE, full stack, frontend,
 front end, backend, back end, web developer, UI, full-stack,
-platform engineer, SWE, product engineer, associate developer,
+platform engineer, solution engineer, solutions engineer,
+forward deployed engineer, forward-deployed engineer, SWE, product engineer, associate developer,
 application, python, university
 ```
 
@@ -72,16 +73,6 @@ new grad, new graduate, recent graduate, recent grad, college graduate,
 entry level, entry-level, early career, early careers, university graduate,
 graduate program, graduate role, graduate, early talent, grad, MS, Co-op,
 masters
-```
-
-### `data_analyst` → "Data Analyst"
-```
-data analyst, data analytics, AI data, business analyst, business data,
-business intelligence, BI analyst, reporting analyst, data reporting,
-analytics analyst, insights analyst, data insights analyst, product analyst,
-operations analyst, quantitative analyst, data quality analyst,
-data governance, data visualization, dashboard analyst, SQL, Excel, tableau,
-power BI, analytics consultant, data consultant
 ```
 
 ### `data_engineer` → "Data Engineer"
@@ -119,5 +110,5 @@ Prompt Engineering
   times per scan.
 - Keep the keyword lists as plain data, separate from the matching code, so
   they can be tuned without touching logic.
-- `AI Data` and `Data Quality` appear in both `data_analyst` and `ai_ml`. That
-  overlap is intentional — multi-category matching is a feature.
+- A title can match several categories at once. That overlap is intentional —
+  multi-category matching is a feature.

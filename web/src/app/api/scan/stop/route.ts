@@ -1,13 +1,8 @@
 import { NextResponse } from "next/server"
 
 import { fetchScanner, scannerAvailable } from "@/server/scanner-client"
-import { requireOwner } from "@/server/guard"
 
 export async function POST() {
-  const denied = await requireOwner()
-
-  if (denied) return denied
-
   if (!(await scannerAvailable())) {
     return NextResponse.json({ stopping: false }, { status: 503 })
   }

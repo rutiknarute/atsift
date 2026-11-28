@@ -22,7 +22,7 @@ import { fetchScanner, scannerAvailable } from "@/server/scanner-client"
 
 const DEFAULT_MODEL = "meta-llama/llama-3.3-70b-instruct"
 const DEFAULT_SEARCH_HOURS = 24
-const MAX_SEARCH_HOURS = 72
+const MAX_SEARCH_HOURS = 168
 
 const STOP_WORDS = new Set([
   "a", "an", "and", "at", "entry", "entry-level", "for", "grad", "graduate",
@@ -157,7 +157,7 @@ const searchJobs = tool({
       .min(1)
       .max(MAX_SEARCH_HOURS)
       .default(DEFAULT_SEARCH_HOURS)
-      .describe("Posting age in hours, 1-72. Convert days to hours."),
+      .describe("Posting age in hours, 1-168. Convert days to hours."),
     maxExperienceYears: z
       .number()
       .min(0)

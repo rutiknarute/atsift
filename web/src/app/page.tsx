@@ -1,18 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
-import { Archive, CircleAlert, LogOut, RadioTower, RefreshCw } from "lucide-react"
+import dynamic from "next/dynamic"
+import { CircleAlert, RefreshCw } from "lucide-react"
 
 import { RunConsole, RunConsoleSkeleton } from "@/components/run-console"
 import { ScanProgress } from "@/components/scan-progress"
 import { Results } from "@/components/results"
-import { JobScout } from "@/components/job-scout"
+import { JobScoutLauncher } from "@/components/job-scout-launcher"
 import { ScrollTop } from "@/components/scroll-top"
 import { BrandLogo } from "@/components/brand"
 import { AppSidebar } from "@/components/app-sidebar"
-import { AnalyticsView, recordApplication } from "@/components/analytics-view"
-import { ForMeView } from "@/components/for-me-view"
+import { recordApplication } from "@/lib/application-history"
 import { VanishingWord } from "@/components/vanishing-word"
 import { cn } from "@/lib/utils"
 import type {
@@ -24,6 +23,8 @@ import type {
 
 const POLL_MS = 1_500
 const STREAM_MS = 4_000
+const AnalyticsView = dynamic(() => import("@/components/analytics-view").then((module) => module.AnalyticsView))
+const ForMeView = dynamic(() => import("@/components/for-me-view").then((module) => module.ForMeView))
 
 /*
   Shell width. The job cards sit two-up inside this, so widening it is what
@@ -41,6 +42,7 @@ const EMPTY_STATUS: ScanStatus = {
   jobs_found: 0,
   boards_with_jobs: 0,
   board_errors: 0,
+  board_error_details: [],
   title_matches: 0,
   non_us_jobs: 0,
   date_matches: 0,
@@ -56,7 +58,6 @@ const EMPTY_STATUS: ScanStatus = {
 
 type MetaResponse = ScannerMeta & {
   scanner_available: boolean
-  role: "owner" | "demo" | null
 }
 type JobsWithSource = JobsResponse & { source: "scanner" | "snapshot" }
 type StatusResponse = ScanStatus & { scanner_available: boolean }
@@ -94,7 +95,6 @@ export default function Page() {
   const [scannedAt, setScannedAt] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [scannerAvailable, setScannerAvailable] = useState(false)
-  const [isDemo, setIsDemo] = useState(false)
   const [loadingMeta, setLoadingMeta] = useState(true)
   const [loadingJobs, setLoadingJobs] = useState(true)
   const [starting, setStarting] = useState(false)
@@ -108,21 +108,12 @@ export default function Page() {
 
   const [connectionLost, setConnectionLost] = useState(false)
   const jobsRequest = useRef(0)
+  const jobsRevision = useRef<{ window: number; etag: string } | null>(null)
   const pendingApplied = useRef(new Set<string>())
   const wasRunning = useRef(false)
   const defaultsSet = useRef(false)
 
   const running = status?.state === "running"
-  const router = useRouter()
-
-  const signOut = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST" })
-
-    // `replace`, not `push`: Back should not return to a page the session no
-    // longer opens.
-    router.replace("/login")
-    router.refresh()
-  }, [router])
 
   // `quiet` is for the refreshes that happen on their own during a scan: they
   // must not raise the loading state or surface an error, or a list the user
@@ -134,16 +125,22 @@ export default function Page() {
       if (!signal?.aborted && !quiet) setLoadingJobs(true)
 
       try {
-        const data = await fetchJson<JobsWithSource>(
+        const revision = jobsRevision.current
+        const response = await fetch(
           `/api/jobs?lookback_hours=${lookbackHours}`,
-          { signal },
+          { signal, headers: revision?.window === lookbackHours ? { "If-None-Match": revision.etag } : {} },
         )
+        if (response.status === 304) return
+        if (!response.ok) throw new Error(`Results responded ${response.status}`)
+        const data = await response.json() as JobsWithSource
 
         if (signal?.aborted || requestId !== jobsRequest.current) return
         if (quiet && data.source === "snapshot" && wasRunning.current) {
           setConnectionLost(true)
           return
         }
+        const etag = response.headers.get("ETag")
+        jobsRevision.current = etag ? { window: lookbackHours, etag } : null
         setJobs((data.jobs ?? []).map((job) => pendingApplied.current.has(job.uid) ? { ...job, viewed: true } : job))
         setSource(data.source ?? "snapshot")
         setScannedAt(data.scanned_at ?? null)
@@ -154,7 +151,7 @@ export default function Page() {
           )
         }
       } finally {
-        if (!signal?.aborted) setLoadingJobs(false)
+        if (!signal?.aborted && requestId === jobsRequest.current) setLoadingJobs(false)
       }
     },
     [lookbackHours],
@@ -171,7 +168,6 @@ export default function Page() {
 
         setMeta(data)
         setScannerAvailable(data.scanner_available)
-        setIsDemo(data.role === "demo")
 
         if (!defaultsSet.current) {
           setLookbackHours(data.default_lookback_hours)
@@ -290,7 +286,7 @@ export default function Page() {
       controller?.abort()
       if (timer) clearTimeout(timer)
     }
-  }, [loadJobs, running])
+  }, [loadJobs])
 
   async function runScan() {
     setError(null)
@@ -355,8 +351,6 @@ export default function Page() {
       current.map((job) => (job.uid === uid ? { ...job, viewed: true } : job)),
     )
 
-    if (isDemo) return
-
     try {
       await fetchJson("/api/jobs/viewed", {
         method: "POST",
@@ -368,7 +362,7 @@ export default function Page() {
       setError("The job opened, but its applied status could not be saved. Check your connection and try again.")
       pendingApplied.current.delete(uid)
     }
-  }, [isDemo, jobs])
+  }, [jobs])
 
   function retry() {
     setError(null)
@@ -388,38 +382,6 @@ export default function Page() {
       <header className="border-b border-line/70 bg-white/70 backdrop-blur-xl">
         <div className={cn(SHELL, "flex min-h-16 items-center gap-3")}>
           <BrandLogo />
-
-          <span
-            role="status"
-            className="ml-auto inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-muted"
-          >
-            {scannerAvailable ? (
-              <RadioTower aria-hidden="true" className="size-3.5 text-brand" />
-            ) : (
-              <Archive aria-hidden="true" className="size-3.5" />
-            )}
-            {loadingMeta
-              ? "Checking scanner…"
-              : scannerAvailable
-                ? "Scanner online"
-                : "Snapshot mode"}
-          </span>
-
-          {isDemo && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-deep">
-              Demo account
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={signOut}
-            aria-label="Sign out"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-faint transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            <LogOut aria-hidden="true" className="size-3.5" />
-            <span className="hidden sm:inline">Sign out</span>
-          </button>
         </div>
       </header>
 
@@ -457,10 +419,9 @@ export default function Page() {
                   running={running}
                   starting={starting}
                   stopping={stopping}
-                  scannerAvailable={scannerAvailable && !isDemo}
+                  scannerAvailable={scannerAvailable}
                   activeLookbackHours={status?.lookback_hours ?? null}
                   activeDataset={status?.dataset ?? null}
-                  demo={isDemo}
                   onRun={runScan}
                   onStop={stopScan}
                 />
@@ -540,7 +501,7 @@ export default function Page() {
       {/* Fixed to the viewport, so these live outside the page flow. */}
       <ScrollTop />
       {jobs.length > 0 && (
-        <JobScout
+        <JobScoutLauncher
           sampleMode={source === "snapshot"}
           onApply={markApplied}
           // Reads the same job list the results grid does, so a role applied

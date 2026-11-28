@@ -1,0 +1,44 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e2]:
+    - complementary [ref=f1e3]:
+      - button "Minimize sidebar" [expanded] [ref=f1e5] [cursor=pointer]
+      - navigation "Main navigation" [ref=f1e9]:
+        - button "For me" [ref=f1e10] [cursor=pointer]
+        - button "Scan" [ref=f1e15] [cursor=pointer]
+        - button "Analytics" [ref=f1e24] [cursor=pointer]
+        - button "Settings — coming soon" [disabled] [ref=f1e28]:
+          - generic [ref=f1e32]: Settings
+    - generic [ref=f1e33]:
+      - link "Skip to results" [ref=f1e34] [cursor=pointer]:
+        - /url: "#main-content"
+      - banner [ref=f1e35]:
+        - generic [ref=f1e36]:
+          - img "ATSift" [ref=f1e37]
+          - button "Sign out" [ref=f1e38] [cursor=pointer]
+      - main [ref=f1e43]:
+        - generic [ref=f1e45]:
+          - paragraph [ref=f1e46]: Scan company career boards
+          - heading "If you’re not in the first 10 applicants, you’re invisible ." [level=1] [ref=f1e47]:
+            - text: If you’re not in the first 10 applicants, you’re
+            - generic [ref=f1e48]:
+              - generic [ref=f1e49]: invisible
+              - generic [aria-hidden] [ref=f1e50]:
+                - generic [ref=f1e51]: i
+                - generic [ref=f1e53]: "n"
+                - generic [ref=f1e55]: v
+                - generic [ref=f1e57]: i
+                - generic [ref=f1e59]: s
+                - generic [ref=f1e61]: i
+                - generic [ref=f1e63]: b
+                - generic [ref=f1e65]: l
+                - generic [ref=f1e67]: e
+            - text: .
+          - paragraph [ref=f1e69]: Pick a window and sweep public ATS boards for fresh roles with confirmed US locations. The freshest matches get OPT screening and a JD breakdown.
+          - generic [ref=f1e70]: Loading controls
+        - region "Loading job results" [ref=f1e76]:
+          - generic [ref=f1e84]: Loading roles…
+      - contentinfo [ref=f1e85]:
+        - img "ATSift" [ref=f1e87]
+      - button [aria-hidden]
+  - button "Open Next.js Dev Tools" [ref=f1e93] [cursor=pointer]
+  - alert [ref=f1e97]
