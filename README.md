@@ -28,8 +28,8 @@ and familiar employers such as Samsung Electronics, Toyota, Miele, Tencent,
 and Booking Holdings. Most added companies are smaller international employers;
 US eligibility is still checked per job.
 
-**Fast · posting rules** skips the local AI queue, with **Full · local AI
-analysis** available when needed. Bounded scheduling, fewer disk writes, cached
+Screening is rule-based: every posting is read by a deterministic reviewer,
+with no model to install or run. Bounded scheduling, fewer disk writes, cached
 result normalization, and lighter UI rendering reduce scan and browsing overhead.
 A controlled 2,000-board/8,000-record benchmark ran **7.33× faster**; actual ATS
 response times still determine live scan speed.
@@ -94,9 +94,11 @@ enough to run before work, and cheap enough that I'd actually keep running it.
   is evaluated per posting rather than assumed from the company name.
 - Wrote a boolean title filter (category keywords AND NOT seniority terms) so
   the expensive steps never see a role I couldn't take anyway.
-- Ran per-job screening on a **local Llama 3.2 3B through Ollama**, because
-  this is thousands of calls per scan and a hosted API would have made the
-  whole idea unaffordable. More on that below.
+- Screens every posting with **deterministic rules, not a model**: work
+  authorization, level, qualifications and skills are read from the posting's
+  own wording, with the sentence they came from. An earlier version used a
+  local Llama 3.2 through Ollama; it was removed so the scanner runs anywhere
+  with nothing extra installed.
 - Rebuilt the pipeline so each posting runs end-to-end on its own and appears
   the moment it clears, instead of the UI sitting on a spinner until the whole
   catalog finished.
@@ -134,18 +136,16 @@ board sweep and the screening overlap: results start appearing seconds in and
 the list grows while the scan is still running. Same total work, completely
 different to actually use.
 
-## The two-model split
+## Rules for screening, a model for the chat
 
 This is the part I'd most want to talk through in an interview.
 
-**Bulk screening runs locally on `llama3.2:3b` via Ollama.** A scan puts
-hundreds to thousands of job descriptions through a model. At hosted per-token
-prices that's a real bill every single morning, for a tool I built to use
-daily. A 3B model running on my own machine is slower per call and not as
-sharp — but it's free, it's private, and latency genuinely doesn't matter when
-the work is already happening in the background. Analyses are cached by a
-fingerprint of prompt version + model + job fields, so re-scans don't re-pay
-for work already done.
+**Screening is rule-based, with no model in the scanner.** A scan puts
+hundreds to thousands of job descriptions through the reviewer, so it has to
+be free, instant and repeatable. Rules that quote the posting's own sentence
+are also checkable in a way a small model's summary is not: a "No
+sponsorship" badge shows the exact line it was read from. (The first version
+ran `llama3.2:3b` locally through Ollama; that is gone.)
 
 **The conversational Scout runs on a hosted model** (Llama 3.3 70B via
 OpenRouter). Opposite trade: it's one call, you're waiting on it, and quality
@@ -191,8 +191,8 @@ Each result card shows what I'd otherwise have to open the posting to learn:
 ## Stack
 
 **Scanner** — Python 3.13, Flask, `ThreadPoolExecutor` for the board sweep,
-a single-consumer queue for screening (the local model is one resource), Ollama
-+ `llama3.2:3b`.
+a single-consumer queue that screens and publishes each posting as it arrives.
+No model dependency.
 
 **Dashboard** — Next.js 16 (App Router, Turbopack), React 19, TypeScript,
 Tailwind CSS v4, Vercel AI SDK for the streaming chat.
@@ -212,12 +212,8 @@ publishing behaviour.
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-ollama pull llama3.2:3b
 python app.py                  # http://127.0.0.1:5057
 ```
-
-Keep Ollama running while scanning. If the Ollama desktop app is not running,
-start its server in another terminal with `ollama serve`.
 
 > Port 5057 and not Flask's usual 5000 on purpose: on macOS, AirPlay Receiver
 > binds 5000 and answers `403`, which looks *exactly* like a dead scanner to
@@ -271,7 +267,7 @@ npm run build
 
 **Only `web/` is deployed.** The scanner can't go serverless — it's
 long-running and stateful, holds a cancel event in memory, streams progress,
-and needs Ollama resident on the machine. A serverless function that dies after
+and reads boards at a deliberately limited pace. A serverless function that dies after
 60 seconds can't sweep 18,000 boards.
 
 So the live link runs in **snapshot mode**: it serves a packaged sample of 491
@@ -281,8 +277,7 @@ behind it. Run a live scan by starting the scanner locally, as above.
 
 If you want to see a scan actually run, there's a
 **[second deployment](https://beone-theta.vercel.app/)** whose screening is
-wired to a hosted Llama model instead of a local one — no Ollama to keep
-resident, so it can scan on demand.
+set up to scan on demand.
 
 The dashboard decides this with a health probe rather than by whether a URL is
 configured, because a URL that merely parses is not a reachable scanner.
@@ -304,7 +299,7 @@ configured, because a URL that merely parses is not a reachable scanner.
 │   ├── boolean_search.py   ← the filter that defines the product
 │   ├── ats/                One adapter per board, plus dispatch
 │   ├── scan.py             The sweep and the per-posting pipeline
-│   ├── analysis.py         Ollama screening, cached by fingerprint
+│   ├── analysis.py         Rule-based screening of each posting
 │   ├── locations.py        US screening
 │   ├── experience.py       Deterministic experience extraction
 │   └── web.py              Flask routes

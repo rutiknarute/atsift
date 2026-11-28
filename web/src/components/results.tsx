@@ -58,6 +58,16 @@ const LOCATION_FILTERS: {
   },
 ]
 
+type LevelKey = "entry" | "mid" | "senior" | "unknown"
+
+// Read by the scanner from each title and its stated experience.
+const LEVEL_FILTERS: { id: LevelKey; label: string }[] = [
+  { id: "entry", label: "Entry" },
+  { id: "mid", label: "Mid" },
+  { id: "senior", label: "Senior" },
+  { id: "unknown", label: "Level not stated" },
+]
+
 const ROLE_FILTERS: { id: CategoryId; label: string }[] = [
   { id: "software", label: "Software" },
   { id: "new_grad", label: "New Grad" },
@@ -91,6 +101,7 @@ export const Results = memo(function Results({
   // these — see `experience.size > 0` and `atsFilter.size > 0` below.
   const [experience, setExperience] = useState<Set<ExperienceKey>>(new Set())
   const [atsFilter, setAtsFilter] = useState<Set<string>>(new Set())
+  const [levels, setLevels] = useState<Set<LevelKey>>(new Set())
   const [locations, setLocations] = useState<Set<LocationKey>>(
     new Set(["us"]),
   )
@@ -114,6 +125,15 @@ export const Results = memo(function Results({
         count: jobs.filter((job) =>
           band.match(job.analysis?.minimum_years ?? null),
         ).length,
+      })),
+    [jobs],
+  )
+
+  const levelOptions = useMemo(
+    () =>
+      LEVEL_FILTERS.map((entry) => ({
+        ...entry,
+        count: jobs.filter((job) => (job.analysis?.level?.key ?? "unknown") === entry.id).length,
       })),
     [jobs],
   )
@@ -193,6 +213,10 @@ export const Results = memo(function Results({
       list = list.filter((job) => atsFilter.has(job.ats))
     }
 
+    if (levels.size > 0) {
+      list = list.filter((job) => levels.has(job.analysis?.level?.key ?? "unknown"))
+    }
+
     if (experience.size > 0) {
       list = list.filter((job) => {
         const years = job.analysis?.minimum_years ?? null
@@ -206,9 +230,9 @@ export const Results = memo(function Results({
     return [...list].sort((a, b) =>
       (a.age_hours ?? Infinity) - (b.age_hours ?? Infinity),
   )
-  }, [jobs, deferredQuery, roles, experience, atsFilter, locations])
+  }, [jobs, deferredQuery, roles, experience, atsFilter, locations, levels])
 
-  const filterKey = JSON.stringify([deferredQuery, [...roles].sort(), [...experience].sort(), [...atsFilter].sort(), [...locations].sort(), lookbackHours])
+  const filterKey = JSON.stringify([deferredQuery, [...roles].sort(), [...experience].sort(), [...atsFilter].sort(), [...locations].sort(), [...levels].sort(), lookbackHours])
   const visibleCount = pagination.key === filterKey ? pagination.limit : 40
 
   function clearFilters() {
@@ -216,6 +240,7 @@ export const Results = memo(function Results({
     setRoles(new Set())
     setExperience(new Set())
     setAtsFilter(new Set())
+    setLevels(new Set())
     setLocations(new Set(["us"]))
   }
 
@@ -225,7 +250,7 @@ export const Results = memo(function Results({
 
   if (jobs.length === 0) {
     return (
-      <section className="rounded-[var(--radius-card)] border border-dashed border-line bg-surface/70 px-6 py-14 text-center">
+      <section className="rounded-[var(--radius-card)] border border-dashed border-line bg-surface px-6 py-14 text-center">
         <SearchX aria-hidden="true" className="mx-auto size-7 text-faint" />
         <h2 className="mt-4 font-display text-lg font-bold">No roles found</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
@@ -291,6 +316,15 @@ export const Results = memo(function Results({
           />
 
           <MultiSelectFilter
+            options={levelOptions}
+            selected={levels}
+            onChange={setLevels}
+            allLabel="Any level"
+            summaryLabel={(n) => `${n} levels`}
+            groupLabel="Filter by job level"
+          />
+
+          <MultiSelectFilter
             options={experienceOptions}
             selected={experience}
             onChange={setExperience}
@@ -327,7 +361,7 @@ export const Results = memo(function Results({
       </div>
 
       {filteredJobs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line bg-surface/70 px-4 py-10 text-center">
+        <div className="rounded-xl border border-dashed border-line bg-surface px-4 py-10 text-center">
           <SearchX aria-hidden="true" className="mx-auto size-6 text-faint" />
           <p className="mt-3 text-sm font-semibold">No matching roles</p>
           <p className="mt-1 text-sm text-muted">

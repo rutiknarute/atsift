@@ -1,5 +1,7 @@
 # Company expansion and scan improvements
 
+> **Update, 2026-11-28:** local AI screening (Ollama, `llama3.2:3b`) was removed. Screening is rule-based only; any mention of Ollama, a local model, "Full" mode or the analysis cache below describes the earlier design.
+
 The selectable catalog now contains **41,001 boards**, up from 26,148:
 **13,717 additional verified entries**, with distinct normalized company names
 and ATS/slug keys not present in the original catalogs.

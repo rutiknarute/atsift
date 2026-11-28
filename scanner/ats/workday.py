@@ -378,6 +378,49 @@ def fetch(company: dict) -> list[dict]:
     return records
 
 
+def _detail(job: dict) -> dict | None:
+    parsed = parse_board_url(job.get("company_slug", ""))
+    if parsed is None:
+        return None
+    host, tenant, board = parsed
+    path = external_path(urlparse(str(job.get("url") or "")).path, board)
+    if not path:
+        return None
+    try:
+        payload = fetch_json(f"https://{host}/wday/cxs/{tenant}/{board}{path}")
+    except BoardUnavailable:
+        return None
+    info = payload.get("jobPostingInfo") if isinstance(payload, dict) else None
+    return info if isinstance(info, dict) else None
+
+
+def hydrate(job: dict) -> dict | None:
+    """
+    Date a posting whose board omits `postedOn` from its list (Zoom).
+
+    Most boards carry the date in the list, and those postings return
+    untouched with no request. For the rest, the detail record has the date
+    (`startDate`), and its description is kept so it is not fetched twice.
+    """
+
+    if job.get("posted_at"):
+        return job
+
+    info = _detail(job)
+    if info is None:
+        return None
+    posted = info.get("startDate") or parse_posted_on(info.get("postedOn"))
+    if not posted:
+        return None
+    dated = make_job(
+        ats=job.get("ats", "workday"), company=job["company"], company_slug=job["company_slug"],
+        job_id=job["job_id"], title=job["title"], url=job["url"], location=job.get("location", ""),
+        team=job.get("team", ""), posted_at=posted, description=strip_html(info.get("jobDescription")),
+        categories=job.get("categories", []),
+    )
+    return dated
+
+
 def fetch_detail(job: dict) -> str:
     """Fetch one posting's description. Empty string on failure."""
 

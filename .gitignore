@@ -36,3 +36,14 @@ data/brandfetch_logo_cache.json
 
 # OS
 .DS_Store
+
+# Machine state written while scanning: per-board history, cached job pages,
+# and the logs of background runs. Rebuilt on demand.
+data/board_health.json
+data/meta_jobs_cache.json
+data/analysis_cache.json
+data/*.tmp
+logs/
+
+# Local tooling
+.playwright-cli/

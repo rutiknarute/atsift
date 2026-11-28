@@ -78,13 +78,11 @@ def test_non_us_jobs_do_not_fetch_details(monkeypatch):
     assert scan._scan_company({}, 24, ["software"]) == []
 
 
-def test_failed_analysis_retries_instead_of_becoming_success(monkeypatch):
-    job = {"uid": "one", "description": "Python role in Austin, TX"}
-    cache = {"one": {"fingerprint": analysis.analysis_fingerprint(job), "analysis": {"analysis_failed": True}}}
-    monkeypatch.setattr(analysis, "USE_OLLAMA_ANALYSIS", True)
-    monkeypatch.setattr(analysis, "analyze_job_with_ollama", lambda job: {"analysis_failed": False, "opt_eligible": "UNKNOWN"})
-    assert analysis.get_job_analysis(job, cache)["analysis_failed"] is False
-    assert analysis.normalize_analysis({"analysis_failed": True}, job)["analysis_failed"] is True
+def test_a_failed_stored_analysis_is_replaced_by_the_rule_based_review():
+    job = {"uid": "one", "title": "Engineer", "description": "Python role in Austin, TX",
+           "analysis": {"analysis_failed": True}}
+    repaired = analysis.normalize_job_analysis(job)["analysis"]
+    assert repaired["work_authorization"]["status"] == "not_mentioned" and "Python" in repaired["key_tech_skills"]
 
 
 def board_html(slug="acme", items=None, pages=1):
@@ -168,15 +166,12 @@ def test_missing_endpoint_cooldown_does_not_cache_live_responses(monkeypatch):
 
 def setup_scan(monkeypatch, count=100):
     monkeypatch.setattr(scan, "load_companies", lambda dataset: [{"index": n} for n in range(count)])
-    monkeypatch.setattr(scan, "load_analysis_cache", lambda: {})
-    monkeypatch.setattr(scan, "save_analysis_cache", lambda cache: None)
     monkeypatch.setattr(scan, "save_jobs", lambda jobs, **kwargs: None)
     monkeypatch.setattr(scan, "_prepare_company", lambda company, *args: [{"uid": str(company["index"]), "location": "Austin, TX", "age_hours": 0, "description": "Python"}])
 
 
-def test_fast_scan_skips_model_and_keeps_confirmed_matches(monkeypatch):
+def test_scan_screens_with_rules_and_keeps_confirmed_matches(monkeypatch):
     setup_scan(monkeypatch)
-    monkeypatch.setattr(scan, "get_job_analysis", lambda *args: pytest.fail("fast mode used AI"))
     assert scan.run_scan(analysis_mode="fast")["count"] == 100
     assert status.snapshot()["analysis_mode"] == "fast"
 
@@ -325,7 +320,6 @@ def test_ibm_incomplete_board_marks_scan_failed(monkeypatch):
     def unavailable(company):
         raise http.BoardUnavailable('partial index')
     monkeypatch.setattr(scan, 'fetch_company', unavailable)
-    monkeypatch.setattr(scan, 'load_analysis_cache', lambda: {})
     monkeypatch.setattr(scan, 'save_jobs', lambda *a, **kw: pytest.fail('published incomplete IBM board'))
     with pytest.raises(RuntimeError, match='complete board could not be verified'):
         scan.run_scan(dataset=dataset, analysis_mode='fast')
@@ -345,8 +339,6 @@ def test_stopping_ibm_scan_is_cancellation_not_a_failed_coverage_check(monkeypat
         status.request_cancel()
         raise http.ScanCancelled('stopped')
     monkeypatch.setattr(scan, 'fetch_company', cancelled)
-    monkeypatch.setattr(scan, 'load_analysis_cache', lambda: {})
-    monkeypatch.setattr(scan, 'save_analysis_cache', lambda *a, **kw: None)
     monkeypatch.setattr(scan, 'save_jobs', lambda *a, **kw: None)
     result = scan.run_scan(dataset='ibm', analysis_mode='fast')
     assert result['cancelled'] is True

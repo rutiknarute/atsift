@@ -4,6 +4,7 @@ import pytest
 
 from scanner.ats import jazzhr, phenom
 from scanner.companies import dataset_summary, load_companies
+from scanner.config import COMPANY_DATASETS
 from scanner.http import BoardUnavailable
 from scripts.clean_active_catalogs import board_key, name_key
 
@@ -11,6 +12,10 @@ from scripts.clean_active_catalogs import board_key, name_key
 def test_active_catalogs_have_one_company_and_one_board():
     names, boards = set(), set()
     for dataset in dataset_summary():
+        # A region catalog (Silicon Valley) is a filtered view over boards
+        # that live in the catalogs above, so it repeats them on purpose.
+        if COMPANY_DATASETS[dataset['id']].get('overlay'):
+            continue
         for row in load_companies(dataset['id']):
             name, board = name_key(row['name']), board_key(row)
             assert name not in names, row

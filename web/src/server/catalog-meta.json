@@ -3,17 +3,17 @@
     {
       "id": "core",
       "label": "Core ATS",
-      "count": 18078
+      "count": 18067
     },
     {
       "id": "enterprise",
       "label": "Enterprise ATS",
-      "count": 3810
+      "count": 3809
     },
     {
       "id": "top",
       "label": "Top",
-      "count": 105,
+      "count": 103,
       "description": "Merged official-careers catalog containing the canonical and broader retained company feeds."
     },
     {
@@ -25,10 +25,10 @@
     {
       "id": "dream",
       "label": "Dream",
-      "count": 35,
-      "description": "IBM, Morgan Stanley, JPMorganChase, Goldman Sachs, Salesforce, Databricks, Cloudflare, Qualcomm and Intel."
+      "count": 51,
+      "description": "The user's selected companies: big tech, finance, trading firms and AI labs."
     }
   ],
-  "catalog_total": 22055,
+  "catalog_total": 22057,
   "adapter_count": 41
 }

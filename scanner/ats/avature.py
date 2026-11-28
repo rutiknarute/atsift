@@ -54,9 +54,12 @@ def _first(pattern: str, text: str) -> str:
 
 def fetch(company: dict) -> list[dict]:
     base = _base_url(company["slug"])
-    search_path = 'Jobs' if base.endswith('/Jobs') else 'SearchJobs'
-    if search_path == 'Jobs':
-        base = base[:-5]
+    # Portals name their search page differently; a slug may end with it.
+    search_path = 'SearchJobs'
+    for name in ('Jobs', 'OpenRoles', 'SearchJobs'):
+        if base.endswith('/' + name):
+            search_path, base = name, base[: -len(name) - 1]
+            break
     records: list[dict] = []
     seen: set[str] = set()
     offset = 0

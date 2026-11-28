@@ -17,8 +17,6 @@ const IDLE: ScanStatus = {
   non_us_jobs: 0,
   date_matches: 0,
   matches: 0,
-  analyzed: 0,
-  analyzed_total: 0,
   lookback_hours: null,
   dataset: null,
   started_at: null,

@@ -11,6 +11,24 @@ export interface JobAnalysis {
   us_location_eligible: Verdict
   opt_eligible: Verdict
   opt_blocking_line: string
+  /** Entry, Mid or Senior, read from the title and the stated experience. */
+  level?: {
+    key: "entry" | "mid" | "senior" | "unknown"
+    label: string
+    reason: string
+  }
+  /** What the posting itself says about sponsorship, with the sentence it came from. */
+  work_authorization?: {
+    status:
+      | "clearance_required"
+      | "citizens_only"
+      | "no_sponsorship"
+      | "sponsorship_available"
+      | "not_mentioned"
+    label: string
+    detail: string
+    evidence: string
+  }
   degree: string
   qualifications: string
   eligibility: string
@@ -47,13 +65,17 @@ export interface Job {
   location_verdict?: "US" | "NON_US" | "AMBIGUOUS"
   analysis?: JobAnalysis
   viewed?: boolean
+  /** Identical copies of this posting the scanner folded into this card. */
+  duplicate_count?: number
+  /** Other company names the same posting was listed under. */
+  also_listed_as?: string[]
   logo_url?: string | null
   logo_fallback_url?: string | null
   ats_logo_url?: string | null
 }
 
 export interface ScanStatus {
-  analysis_mode?: "fast" | "full" | null
+  analysis_mode?: "fast" | null
   state: "idle" | "running" | "done" | "error"
   phase: string
   message: string
@@ -67,13 +89,13 @@ export interface ScanStatus {
   non_us_jobs: number
   date_matches: number
   matches: number
-  analyzed: number
-  analyzed_total: number
   lookback_hours: number | null
   dataset: string | null
   started_at: string | null
   finished_at: string | null
   error: string | null
+  /** True for the refresh that starts by itself when the dashboard opens. */
+  background?: boolean
 }
 
 export interface JobsResponse {
@@ -121,4 +143,27 @@ export interface ScoutSearchResult {
   totalInWindow: number
   matchCount: number
   jobs: ScoutJob[]
+}
+
+export interface BoardHealth {
+  key: string
+  name: string
+  ats: string
+  slug: string
+  dataset: string
+  outcome: "ok" | "empty" | "failed"
+  jobs: number
+  error: string
+  checked_at: string
+  /** When the current run of identical outcomes began. */
+  since: string
+  streak: number
+  checks: number
+  last_ok_at: string | null
+}
+
+export interface BoardHealthReport {
+  updated_at: string | null
+  boards: BoardHealth[]
+  catalogs: Array<{ id: string; label: string; count: number }>
 }

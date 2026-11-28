@@ -61,7 +61,17 @@ COMPANY_DATASETS = {
     "dream": {
         "filename": "companies_dream.csv",
         "label": "Dream",
-        "description": "IBM, Morgan Stanley, JPMorganChase, Goldman Sachs, Salesforce, Databricks, Cloudflare, Qualcomm and Intel.",
+        "description": "The user's selected companies: big tech, finance, trading firms and AI labs.",
+        "selectable": True,
+    },
+    # A region catalog: its boards also appear in the catalogs above, and a
+    # scan of it keeps only postings located in `region_cities`.
+    "silicon_valley": {
+        "filename": "companies_silicon_valley.csv",
+        "label": "Silicon Valley",
+        "description": "Companies hiring in San Francisco, San Jose, Menlo Park, Redwood City or Sunnyvale. Only jobs in those five cities are kept.",
+        "region_cities": ("San Francisco", "San Jose", "Menlo Park", "Redwood City", "Sunnyvale"),
+        "overlay": True,
         "selectable": True,
     },
     "expanded": {
@@ -105,7 +115,6 @@ COMPANY_DATASET_PATHS = {
 
 JOBS_STORE_PATH = DATA_DIR / "jobs_store.json"
 VIEWED_JOBS_PATH = DATA_DIR / "viewed_jobs.json"
-ANALYSIS_CACHE_PATH = DATA_DIR / "analysis_cache.json"
 SCAN_STATUS_PATH = DATA_DIR / "scan_status.json"
 BRANDFETCH_LOGO_CACHE_PATH = DATA_DIR / "brandfetch_logo_cache.json"
 
@@ -140,62 +149,13 @@ RETRY_TOTAL = 2
 RETRY_BACKOFF = 0.4
 USER_AGENT = "ATSift/2.0 (+job board scanner)"
 
-# --- LLM --------------------------------------------------------------------
+# --- Screening --------------------------------------------------------------
+#
+# Screening is rule-based only: every posting is read by the deterministic
+# reviewer in scanner/analysis.py. There is no local model to install or run.
 
-USE_OLLAMA_ANALYSIS = os.getenv("USE_OLLAMA_ANALYSIS", "1") != "0"
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+# The reviewer reads at most this much of a long description.
 MAX_DESCRIPTION_CHARS = 8_000
-ANALYSIS_PROMPT_VERSION = "job-analysis-v6-required-experience"
-
-# By default every matched posting gets the same complete LLM analysis as the
-# reference ATSift scanner. Set a positive value only when intentionally
-# running a bounded development scan; zero means no cap.
-MAX_ANALYSIS_PER_SCAN = int(os.getenv("MAX_ANALYSIS_PER_SCAN", "0"))
-
-# The response format the analysis prompt is bound to. Ollama enforces this
-# server-side, so the model cannot return a shape the parser does not expect.
-JOB_ANALYSIS_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "us_location_eligible": {"type": "string", "enum": ["YES", "NO"]},
-        "opt_eligible": {"type": "string", "enum": ["YES", "NO"]},
-        "opt_blocking_line": {"type": "string"},
-        "degree": {"type": "string"},
-        "qualifications": {"type": "string"},
-        "eligibility": {"type": "string"},
-        "key_tech_skills": {
-            "type": "array",
-            "items": {"type": "string"},
-            "maxItems": 15,
-        },
-        "experience_years": {"type": "string"},
-        "minimum_years": {"type": ["number", "null"]},
-        "ats_keywords": {
-            "type": "array",
-            "items": {"type": "string"},
-            "maxItems": 20,
-        },
-        "tip": {"type": "string"},
-        "salary": {"type": "string"},
-        "team": {"type": "string"},
-    },
-    "required": [
-        "us_location_eligible",
-        "opt_eligible",
-        "opt_blocking_line",
-        "degree",
-        "qualifications",
-        "eligibility",
-        "key_tech_skills",
-        "experience_years",
-        "minimum_years",
-        "ats_keywords",
-        "tip",
-        "salary",
-        "team",
-    ],
-}
 
 # --- Server -----------------------------------------------------------------
 

@@ -1,5 +1,7 @@
 # ATSift: key differentiators
 
+> **Update, 2026-11-28:** local AI screening (Ollama, `llama3.2:3b`) was removed. Screening is rule-based only; any mention of Ollama, a local model, "Full" mode or the analysis cache below describes the earlier design.
+
 ## The central differentiator
 
 ATSift combines **live, first-party career-board scanning** with **posting-level

@@ -5,7 +5,6 @@ from __future__ import annotations
 import threading
 
 from scanner.config import (
-    ANALYSIS_CACHE_PATH,
     JOBS_STORE_PATH,
     VIEWED_JOBS_PATH,
 )
@@ -67,17 +66,3 @@ def mark_viewed(uid: str) -> int:
         write_json(VIEWED_JOBS_PATH, sorted(viewed))
 
         return len(viewed)
-
-
-# --- Analysis cache ---------------------------------------------------------
-
-
-def load_analysis_cache() -> dict:
-    stored = read_json(ANALYSIS_CACHE_PATH, {})
-
-    return stored if isinstance(stored, dict) else {}
-
-
-def save_analysis_cache(cache: dict) -> None:
-    with _lock:
-        write_json(ANALYSIS_CACHE_PATH, cache)

@@ -1,4 +1,7 @@
 > **Retired catalog:** `companies_expanded.csv` contains historical expansion
+
+> **Update, 2026-11-28:** local AI screening (Ollama, `llama3.2:3b`) was removed. Screening is rule-based only; any mention of Ollama, a local model, "Full" mode or the analysis cache below describes the earlier design.
+
 > entries with positive listing evidence, for a total of 41,001 selectable boards and 17 adapters. JOIN uses
 > `https://join.com/companies/{slug}` and its public company-jobs endpoint;
 > matching jobs are hydrated from JobPosting JSON-LD. The older catalog details

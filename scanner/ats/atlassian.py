@@ -8,7 +8,8 @@ HTML adapter.
 
 from __future__ import annotations
 
-from scanner.http import fetch_json
+from scanner.ats import icims
+from scanner.http import BoardUnavailable, fetch_json
 from scanner.records import make_job
 from scanner.text import strip_html
 
@@ -81,3 +82,31 @@ def fetch(company: dict) -> list[dict]:
         )
 
     return records
+
+
+def hydrate(job: dict) -> dict | None:
+    """
+    Date an Atlassian posting from its iCIMS job page.
+
+    The consolidated feed carries only a last-updated time, which would make
+    every edited posting look new. Each posting's page on Atlassian's iCIMS
+    portal has the real publication date in its JobPosting data.
+    """
+
+    if job.get("posted_at"):
+        return job
+
+    portal = str(job.get("url") or "").rstrip("/")
+    if "icims.com" not in portal:
+        return None
+    page = portal if portal.endswith("/job") else f"{portal}/{job.get('job_id')}/job"
+    try:
+        dated = icims.hydrate({**job, "url": page})
+    except BoardUnavailable:
+        return None
+    if not dated or not dated.get("posted_at"):
+        return None
+
+    return {**job, "posted_at": dated["posted_at"], "url": dated.get("url") or page,
+            "description": job.get("description") or dated.get("description", "")}
+

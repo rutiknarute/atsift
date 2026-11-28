@@ -10,7 +10,8 @@ import { Results } from "@/components/results"
 import { JobScoutLauncher } from "@/components/job-scout-launcher"
 import { ScrollTop } from "@/components/scroll-top"
 import { BrandLogo } from "@/components/brand"
-import { AppSidebar } from "@/components/app-sidebar"
+import { AppSidebar, type AppSection } from "@/components/app-sidebar"
+import { HealthView } from "@/components/health-view"
 import { recordApplication } from "@/lib/application-history"
 import { VanishingWord } from "@/components/vanishing-word"
 import { cn } from "@/lib/utils"
@@ -47,13 +48,44 @@ const EMPTY_STATUS: ScanStatus = {
   non_us_jobs: 0,
   date_matches: 0,
   matches: 0,
-  analyzed: 0,
-  analyzed_total: 0,
   lookback_hours: null,
   dataset: null,
   started_at: null,
   finished_at: null,
   error: null,
+}
+
+/*
+  Remembered between visits, in this browser only. Storage can be blocked or
+  empty (private windows), so every read falls back and every write is
+  allowed to fail.
+*/
+const STORE = {
+  dataset: "atsift.dataset",
+  lookback: "atsift.lookback",
+  autoScan: "atsift.autoscan",
+}
+// A refresh that starts by itself skips a scan this recent, so reloading the
+// page does not hammer every board again.
+const AUTO_SCAN_MIN_AGE_MS = 10 * 60_000
+// Used the first time, before any catalog has been chosen: the short curated
+// list, not the 18,000-board one.
+const AUTO_SCAN_FIRST_CATALOG = "dream"
+
+function remembered(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Not being able to remember a preference is not worth an error.
+  }
 }
 
 type MetaResponse = ScannerMeta & {
@@ -103,8 +135,7 @@ export default function Page() {
 
   const [lookbackHours, setLookbackHours] = useState(24)
   const [dataset, setDataset] = useState("core")
-  const [analysisMode, setAnalysisMode] = useState<"fast" | "full">("fast")
-  const [activeSection, setActiveSection] = useState<"scan" | "analytics" | "for-me">("scan")
+  const [activeSection, setActiveSection] = useState<AppSection>("scan")
 
   const [connectionLost, setConnectionLost] = useState(false)
   const jobsRequest = useRef(0)
@@ -112,6 +143,8 @@ export default function Page() {
   const pendingApplied = useRef(new Set<string>())
   const wasRunning = useRef(false)
   const defaultsSet = useRef(false)
+  const [autoScan, setAutoScan] = useState(true)
+  const autoScanTried = useRef(false)
 
   const running = status?.state === "running"
 
@@ -170,8 +203,23 @@ export default function Page() {
         setScannerAvailable(data.scanner_available)
 
         if (!defaultsSet.current) {
-          setLookbackHours(data.default_lookback_hours)
-          setDataset(data.datasets[0]?.id ?? "core")
+          const ids = data.datasets.map((entry) => entry.id)
+          const lastDataset = remembered(STORE.dataset)
+          const lastWindow = Number(remembered(STORE.lookback))
+
+          setLookbackHours(
+            data.lookback_options.includes(lastWindow)
+              ? lastWindow
+              : data.default_lookback_hours,
+          )
+          setDataset(
+            lastDataset && ids.includes(lastDataset)
+              ? lastDataset
+              : ids.includes(AUTO_SCAN_FIRST_CATALOG)
+                ? AUTO_SCAN_FIRST_CATALOG
+                : ids[0] ?? "core",
+          )
+          setAutoScan(remembered(STORE.autoScan) !== "off")
           defaultsSet.current = true
         }
       })
@@ -288,8 +336,8 @@ export default function Page() {
     }
   }, [loadJobs])
 
-  async function runScan() {
-    setError(null)
+  const runScan = useCallback(async (background = false) => {
+    if (!background) setError(null)
     setStarting(true)
 
     try {
@@ -301,7 +349,8 @@ export default function Page() {
         body: JSON.stringify({
           lookback_hours: lookbackHours,
           dataset,
-          analysis_mode: analysisMode,
+          analysis_mode: "fast",
+          background,
         }),
       })
 
@@ -317,15 +366,50 @@ export default function Page() {
         },
       )
     } catch (scanError) {
-      setError(
-        scanError instanceof Error
-          ? `${scanError.message} Check the scanner and try again.`
-          : "Could not start the scan. Check the scanner and try again.",
-      )
+      // A background refresh that could not start is not the user's problem:
+      // the results already on screen are still valid.
+      if (!background) {
+        setError(
+          scanError instanceof Error
+            ? `${scanError.message} Check the scanner and try again.`
+            : "Could not start the scan. Check the scanner and try again.",
+        )
+      }
     } finally {
       setStarting(false)
     }
-  }
+  }, [dataset, lookbackHours])
+
+  /*
+    Fresh jobs without asking: once per visit, as soon as the controls and the
+    scanner's state are known, start a background scan of the last-used
+    catalog and window, unless one is running or just finished.
+  */
+  useEffect(() => {
+    if (autoScanTried.current || !autoScan) return
+    if (!meta || !status || !defaultsSet.current) return
+
+    // Any recent scan counts, whatever its catalog or window: otherwise two
+    // browsers with different settings would keep re-scanning over each other.
+    const finished = status.finished_at ? new Date(status.finished_at).getTime() : 0
+    const recent = Date.now() - finished < AUTO_SCAN_MIN_AGE_MS
+
+    if (!scannerAvailable || status.state === "running" || recent) {
+      autoScanTried.current = true
+      return
+    }
+
+    // Deferred a tick, like the results loader above: starting the scan
+    // updates state, which must not happen inside the effect body itself.
+    // The attempt is recorded only when it really starts, so an effect that
+    // React re-runs before the tick does not cancel the scan for good.
+    const timer = setTimeout(() => {
+      autoScanTried.current = true
+      void runScan(true)
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [autoScan, dataset, lookbackHours, meta, runScan, scannerAvailable, status])
 
   async function stopScan() {
     setError(null)
@@ -379,14 +463,14 @@ export default function Page() {
         Skip to results
       </a>
 
-      <header className="border-b border-line/70 bg-white/70 backdrop-blur-xl">
+      <header className="border-b border-line/70 bg-white">
         <div className={cn(SHELL, "flex min-h-16 items-center gap-3")}>
           <BrandLogo />
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-8rem)]">
-        {activeSection === "analytics" ? <AnalyticsView /> : activeSection === "for-me" ? <ForMeView jobs={jobs} onApply={markApplied} loading={loadingJobs} source={source} /> : <>
+        {activeSection === "health" ? <HealthView /> : activeSection === "analytics" ? <AnalyticsView /> : activeSection === "for-me" ? <ForMeView jobs={jobs} onApply={markApplied} loading={loadingJobs} source={source} /> : <>
         <section className="hero-stage border-b border-line">
           <div className="mx-auto w-full max-w-5xl px-5 py-10 text-center sm:py-14">
             <p className="label text-brand">{meta ? `${(meta.catalog_total ?? meta.datasets.reduce((total, entry) => total + entry.count, 0)).toLocaleString()} company boards` : "Scan company career boards"}</p>
@@ -406,23 +490,25 @@ export default function Page() {
               {meta ? (
                 <RunConsole
                   meta={meta}
-                  analysisMode={status?.state === "running" ? status.analysis_mode ?? analysisMode : analysisMode}
-                  onAnalysisModeChange={setAnalysisMode}
                   lookbackHours={lookbackHours}
                   onLookbackChange={(hours) => {
                     setError(null)
                     setLoadingJobs(true)
                     setLookbackHours(hours)
+                    remember(STORE.lookback, String(hours))
                   }}
                   dataset={dataset}
-                  onDatasetChange={setDataset}
+                  onDatasetChange={(next) => {
+                    setDataset(next)
+                    remember(STORE.dataset, next)
+                  }}
                   running={running}
                   starting={starting}
                   stopping={stopping}
                   scannerAvailable={scannerAvailable}
                   activeLookbackHours={status?.lookback_hours ?? null}
                   activeDataset={status?.dataset ?? null}
-                  onRun={runScan}
+                  onRun={() => void runScan(false)}
                   onStop={stopScan}
                 />
               ) : loadingMeta ? (
@@ -440,6 +526,30 @@ export default function Page() {
                     Retry
                   </button>
                 </div>
+              )}
+
+              {meta && scannerAvailable && (
+                <label className="mx-auto mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-sm text-muted">
+                  <input
+                    type="checkbox"
+                    checked={autoScan}
+                    onChange={(event) => {
+                      setAutoScan(event.target.checked)
+                      remember(STORE.autoScan, event.target.checked ? "on" : "off")
+                      // Turning it on should not fire a scan mid-visit.
+                      autoScanTried.current = true
+                    }}
+                    className="size-4 rounded border-line accent-brand"
+                  />
+                  <span>
+                    Scan for fresh jobs automatically when I open ATSift
+                    {running && status?.background && (
+                      <span className="ml-2 font-medium text-brand">
+                        · refreshing in the background…
+                      </span>
+                    )}
+                  </span>
+                </label>
               )}
             </div>
           </div>

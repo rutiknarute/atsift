@@ -1,5 +1,7 @@
 # ATSift: end-to-end project documentation
 
+> **Update, 2026-11-28:** local AI screening (Ollama, `llama3.2:3b`) was removed. Screening is rule-based only; any mention of Ollama, a local model, "Full" mode or the analysis cache below describes the earlier design.
+
 This document describes the implementation currently present in the working
 tree. It is based on the source code, configuration, tests, data files, and
 existing project notes. Statements marked **verified** are directly supported

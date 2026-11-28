@@ -3,6 +3,7 @@
 import { useState } from "react"
 import {
   BarChart3,
+  HeartPulse,
   Sparkles,
   PanelLeftClose,
   PanelLeftOpen,
@@ -12,10 +13,13 @@ import {
 
 import { cn } from "@/lib/utils"
 
+export type AppSection = "scan" | "analytics" | "for-me" | "health"
+
 const NAV_ITEMS = [
   { label: "For me", icon: Sparkles, key: "for-me" },
   { label: "Scan", icon: ScanSearch, key: "scan" },
   { label: "Analytics", icon: BarChart3, key: "analytics" },
+  { label: "Health", icon: HeartPulse, key: "health" },
   { label: "Settings", icon: Settings },
 ]
 
@@ -23,15 +27,15 @@ export function AppSidebar({
   activeSection,
   onSectionChange,
 }: {
-  activeSection: "scan" | "analytics" | "for-me"
-  onSectionChange: (section: "scan" | "analytics" | "for-me") => void
+  activeSection: AppSection
+  onSectionChange: (section: AppSection) => void
 }) {
   const [collapsed, setCollapsed] = useState(false)
 
   return (
     <aside
       className={cn(
-        "app-sidebar sticky top-0 z-20 w-full shrink-0 self-start border-b border-line bg-surface/95 p-2 backdrop-blur-xl lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5",
+        "app-sidebar sticky top-0 z-20 w-full shrink-0 self-start border-b border-line bg-surface p-2 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5",
         collapsed ? "lg:w-[4.75rem]" : "lg:w-60",
       )}
     >
@@ -71,7 +75,7 @@ export function AppSidebar({
                 ? "bg-brand-soft text-brand"
                 : "text-muted hover:bg-surface-2 hover:text-text",
             )}
-            onClick={() => key && onSectionChange(key as "scan" | "analytics" | "for-me")}
+            onClick={() => key && onSectionChange(key as AppSection)}
           >
             <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.8} />
             <span className={collapsed ? "lg:sr-only" : undefined}>{label}</span>

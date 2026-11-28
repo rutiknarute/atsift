@@ -16,7 +16,9 @@ from pathlib import Path
 from flask import Flask, jsonify, request
 
 from scanner import status
+from scanner import health as board_history
 from scanner.analysis import normalize_job_analysis
+from scanner.dedupe import merge_duplicates
 from scanner.boolean_search import ALL_CATEGORIES, ROLE_CATEGORY_LABELS
 from scanner.companies import dataset_summary, load_companies
 from scanner.ats import SUPPORTED_ATS, smartrecruiters
@@ -29,9 +31,7 @@ from scanner.config import (
     DEFAULT_LOOKBACK_HOURS,
     LOOKBACK_OPTIONS,
     MAX_LOOKBACK_HOURS,
-    OLLAMA_MODEL,
     SCANNER_API_TOKEN,
-    USE_OLLAMA_ANALYSIS,
 )
 from scanner.scan import clamp_lookback, start_scan_thread
 
@@ -134,8 +134,8 @@ def create_app() -> Flask:
             {
                 "ok": True,
                 "scanning": status.is_running(),
-                "analysis_enabled": USE_OLLAMA_ANALYSIS,
-                "model": OLLAMA_MODEL,
+                # Rule-based screening only; there is no model to report.
+                "analysis_enabled": False,
                 "started_at": _STARTED_AT,
                 "source_changed_at": _source_mtime(),
                 # True when the code on disk is newer than the process running
@@ -238,12 +238,18 @@ def create_app() -> Flask:
         for job in records:
             job["viewed"] = job.get("uid") in viewed
 
+        # After the window, category and applied state are settled: one card
+        # per job, however many boards or reposts carried it.
+        listed = len(records)
+        records = merge_duplicates(records)
+
         prepare_job_logos(records)
 
         response = jsonify(
             {
                 "jobs": records,
                 "count": len(records),
+                "duplicates_merged": listed - len(records),
                 "scanned_at": stored.get("scanned_at"),
                 "lookback_hours": stored.get("lookback_hours"),
                 "dataset": stored.get("dataset"),
@@ -252,6 +258,19 @@ def create_app() -> Flask:
         response.set_etag(etag)
         response.headers['Cache-Control'] = 'private, no-cache'
         return response
+
+    @app.get("/api/boards/health")
+    @require_token
+    def board_health():
+        # Only boards still in a scannable catalog, shown under the catalog
+        # they are in today.
+        current = {
+            board_history.board_key(company): entry["id"]
+            for entry in dataset_summary()
+            for company in load_companies(entry["id"])
+        }
+        report = board_history.snapshot(current)
+        return jsonify({**report, "catalogs": dataset_summary()})
 
     @app.post("/api/scan")
     @require_token
@@ -262,9 +281,11 @@ def create_app() -> Flask:
         dataset = payload.get("dataset", "core")
         if not isinstance(dataset, str) or dataset not in COMPANY_DATASETS or dataset == "plus":
             return jsonify({"error": "unknown or unsupported scan catalog"}), 400
-        analysis_mode = payload.get("analysis_mode", "full")
-        if analysis_mode not in ("fast", "full"):
-            return jsonify({"error": "analysis_mode must be fast or full"}), 400
+        # Kept as a request field so existing clients keep working; rule-based
+        # screening is the only mode.
+        analysis_mode = payload.get("analysis_mode", "fast")
+        if analysis_mode != "fast":
+            return jsonify({"error": "analysis_mode must be fast; local AI screening was removed"}), 400
         categories = payload.get("categories")
         if categories is not None and (
             not isinstance(categories, list) or not categories
@@ -278,6 +299,11 @@ def create_app() -> Flask:
         if not math.isfinite(hours) or not 0 < hours <= MAX_LOOKBACK_HOURS:
             return jsonify({"error": f"lookback_hours must be between 0 and {MAX_LOOKBACK_HOURS}"}), 400
 
+        # Scanning a catalog with no companies would publish an empty result
+        # and wipe the jobs already on screen.
+        if not load_companies(dataset):
+            return jsonify({"error": "this catalog has no companies yet"}), 409
+
         started = start_scan_thread(
             lookback_hours=payload.get(
                 "lookback_hours", DEFAULT_LOOKBACK_HOURS
@@ -285,6 +311,7 @@ def create_app() -> Flask:
             dataset=payload.get("dataset", "core"),
             categories=payload.get("categories"),
             analysis_mode=analysis_mode,
+            background=payload.get("background") is True,
         )
 
         if not started:

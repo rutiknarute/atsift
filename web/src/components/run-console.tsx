@@ -16,8 +16,6 @@ import type { ScannerMeta } from "@/lib/types"
 
 interface RunConsoleProps {
   meta: ScannerMeta
-  analysisMode: "fast" | "full"
-  onAnalysisModeChange: (mode: "fast" | "full") => void
   lookbackHours: number
   onLookbackChange: (hours: number) => void
   dataset: string
@@ -39,8 +37,6 @@ interface RunConsoleProps {
 
 export function RunConsole({
   meta,
-  analysisMode,
-  onAnalysisModeChange,
   lookbackHours,
   onLookbackChange,
   dataset,
@@ -179,27 +175,6 @@ export function RunConsole({
           avoid missing same-day roles. Exact hourly posting times are unavailable.
         </p>
       )}
-
-      <div className="grid w-full max-w-5xl gap-2 rounded-xl border border-line-soft bg-surface-2/45 p-3 text-left sm:grid-cols-[auto_minmax(14rem,20rem)_1fr] sm:items-center sm:gap-4">
-        <label htmlFor="analysis-mode" className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
-          Screening
-        </label>
-        <select
-          id="analysis-mode"
-          value={analysisMode}
-          disabled={controlsDisabled}
-          onChange={(event) => onAnalysisModeChange(event.target.value as "fast" | "full")}
-          className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-medium text-text transition-colors hover:border-faint focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <option value="fast">Fast · posting rules</option>
-          <option value="full">Full · local AI analysis</option>
-        </select>
-        <span className="text-xs leading-relaxed text-muted">
-          {analysisMode === "full"
-            ? "AI screening"
-            : "Posting rules"}
-        </span>
-      </div>
 
       {(running || !scannerAvailable) && (
         <p

@@ -15,9 +15,6 @@ export function ScanProgress({ status }: { status: ScanStatus }) {
   const details = [
     `Boards ${status.companies_done.toLocaleString()} / ${status.companies_total.toLocaleString()}`,
     `Roles ${status.jobs_found.toLocaleString()}`,
-    status.analysis_mode === "full"
-      ? `Screened ${status.analyzed.toLocaleString()} / ${status.analyzed_total.toLocaleString()}`
-      : null,
     status.board_errors
       ? `${status.board_errors.toLocaleString()} board errors`
       : null,
@@ -119,24 +116,13 @@ function elapsedLabel(startedAt: string | null) {
 function scanReason(status: ScanStatus) {
   if (status.phase === "screening") return "Finishing queued roles…"
   if (status.board_errors) return "Some boards are slow or unavailable; the scan continues with the rest."
-  if (status.analysis_mode === "full") return "Local AI is screening each job description."
   return "Waiting for public job boards to respond."
 }
 
-/*
-  Two things run at once, so the bar weighs both: how much of the catalog has
-  been read, and how much of what it produced has been screened. Screening
-  trails the sweep, so it is never reported as finished while a posting is
-  still waiting for the model.
-*/
+// How much of the catalog has been read. Screening is rule-based and instant.
 function scanProgress(status: ScanStatus): number {
   if (status.state === "done") return status.companies_done >= status.companies_total ? 100 : pct(status.companies_done, status.companies_total)
   if (status.phase === "starting") return 2
 
-  const swept = pct(status.companies_done, status.companies_total)
-  const screened = status.analyzed_total
-    ? pct(status.analyzed, status.analyzed_total)
-    : swept
-
-  return Math.min(99, Math.round(swept * 0.7 + screened * 0.3))
+  return Math.min(99, pct(status.companies_done, status.companies_total))
 }

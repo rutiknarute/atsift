@@ -157,11 +157,33 @@ def _normalize(location: str | None) -> str:
     return re.sub(r"\s+", " ", str(location or "").strip().lower())
 
 
+# Countries that end a location the way an address does: "Toronto, Canada".
+# Deliberately short and unambiguous. "Georgia" is left out (also a state) and
+# so are cities, which often share a name with a US town.
+_COUNTRIES = frozenset({
+    "canada", "mexico", "united kingdom", "uk", "england", "scotland", "wales", "ireland", "germany", "france",
+    "spain", "italy", "portugal", "netherlands", "belgium", "switzerland", "austria", "sweden", "norway",
+    "denmark", "finland", "poland", "czech republic", "czechia", "hungary", "romania", "bulgaria", "greece",
+    "turkey", "israel", "united arab emirates", "uae", "saudi arabia", "qatar", "egypt", "south africa",
+    "nigeria", "kenya", "china", "hong kong", "taiwan", "japan", "south korea", "korea", "singapore",
+    "malaysia", "thailand", "vietnam", "indonesia", "philippines", "australia", "new zealand", "brazil",
+    "argentina", "chile", "colombia", "peru", "costa rica", "puerto rico", "pakistan", "bangladesh",
+    "sri lanka", "ukraine", "serbia", "croatia", "slovakia", "lithuania", "latvia", "estonia", "luxembourg",
+})
+# Walmart-style prefix: "(CAN) ON LEAMINGTON 03164", "(USA) AZ LITCHFIELD PARK 02489".
+_ISO3_PREFIX = re.compile(r"^\s*\(([A-Za-z]{3})\)")
+# Separators between the places of a multi-location posting.
+_MULTI_LOCATION = re.compile(r"\s*(?:;|·|\||\n)\s*")
+
+
 def screen_location(location: str | None) -> str:
     """
     Return "US", "NON_US", or "AMBIGUOUS".
 
     AMBIGUOUS is the only answer that should ever reach the LLM.
+
+    A posting listing several places is US if any one of them is, foreign only
+    if every one is, and ambiguous otherwise.
     """
 
     text = _normalize(location)
@@ -172,6 +194,41 @@ def screen_location(location: str | None) -> str:
     # India is an explicit product exclusion. Check it before US signals so
     # multi-region strings such as "Remote (US or India)" cannot leak through.
     if _INDIA_LOCATION.search(text):
+        return "NON_US"
+
+    places = [part for part in _MULTI_LOCATION.split(str(location)) if part.strip()]
+
+    if len(places) > 1:
+        verdicts = {_screen_place(part) for part in places}
+        if "US" in verdicts:
+            return "US"
+        return "NON_US" if verdicts == {"NON_US"} else "AMBIGUOUS"
+
+    return _screen_place(str(location))
+
+
+def _screen_place(location: str) -> str:
+    """One place, judged on its own."""
+
+    text = _normalize(location)
+
+    if not text:
+        return "AMBIGUOUS"
+
+    # An explicit country code in front settles it. Without this, the store
+    # number in "(CAN) ON LEAMINGTON 03164" reads as a US ZIP code.
+    prefix = _ISO3_PREFIX.match(str(location))
+    if prefix:
+        return "US" if prefix.group(1).upper() == "USA" else "NON_US"
+
+    # A place that ends in a foreign country is in that country, whatever
+    # comes before it: "CA - Toronto, Canada" is not California, and
+    # "Tijuana, Baja California, Mexico" is not the state. "New Mexico" is
+    # safe: the last part there is "new mexico", not "mexico".
+    last = re.split(r"\s*[,/]\s*|\s+-\s+", text)[-1].strip(" .()")
+    if last in _COUNTRIES and not (
+        any(marker in text for marker in US_MARKERS) or _US_TOKEN.search(text)
+    ):
         return "NON_US"
 
     # Order is the whole design here. Strong US signals are checked before

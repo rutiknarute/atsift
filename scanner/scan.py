@@ -28,7 +28,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from queue import Full, Queue
 
 from scanner import status
-from scanner.analysis import fallback_analysis, get_job_analysis
+from scanner.analysis import fallback_analysis
 from scanner.ats import (
     fetch_company,
     fetch_description,
@@ -36,21 +36,21 @@ from scanner.ats import (
     needs_detail_fetch,
     needs_hydration,
 )
+from scanner import health
 from scanner.boolean_search import ALL_CATEGORIES, title_categories
 from scanner.companies import interleave_by_provider, load_companies, resolve_dataset
 from scanner.config import (
+    COMPANY_DATASETS,
     DEFAULT_LOOKBACK_HOURS,
-    MAX_ANALYSIS_PER_SCAN,
     MAX_LOOKBACK_HOURS,
     MAX_WORKERS,
-    USE_OLLAMA_ANALYSIS,
 )
 from scanner.dates import within_window
 from scanner.http import BoardUnavailable, cancellation_scope
+from scanner.regions import in_region
 from scanner.locations import job_has_confirmed_us_location, screen_location
 from scanner.store import (
-    load_analysis_cache,
-    save_analysis_cache,
+    load_jobs,
     save_jobs,
 )
 
@@ -84,16 +84,21 @@ def _scan_company(company: dict, lookback_hours: float, categories: list[str]):
         jobs = fetch_company(company)
     except BoardUnavailable as error:
         status.record_board_error(company, error)
+        health.record(company, "failed", error=str(error))
         return []
     except Exception as error:
         # One malformed board must never take down the sweep.
         status.record_board_error(company, error)
+        health.record(company, "failed", error=str(error))
         return []
+
+    health.record(company, "ok" if jobs else "empty", jobs=len(jobs))
 
     if jobs:
         status.bump("boards_with_jobs")
 
     kept = []
+    region_cities = company.get("region_cities")
 
     for job in jobs:
         if status.cancelled():
@@ -120,6 +125,12 @@ def _scan_company(company: dict, lookback_hours: float, categories: list[str]):
 
             if not isinstance(job, dict):
                 continue
+
+        # A region catalog keeps only postings in its cities. Checked after
+        # hydration, because some boards only state the location on the
+        # posting's own page.
+        if region_cities and not in_region(job.get("location"), region_cities):
+            continue
 
         if not within_window(job.get("posted_at"), lookback_hours):
             continue
@@ -176,10 +187,18 @@ def run_scan(
     lookback_hours: float = DEFAULT_LOOKBACK_HOURS,
     dataset: str = "core",
     categories: list[str] | None = None,
-    analysis_mode: str = "full",
+    analysis_mode: str = "fast",
+    background: bool = False,
     _preserve_cancel: bool = False,
 ) -> dict:
-    """Run one full sweep. Returns the result summary."""
+    """
+    Run one full sweep. Returns the result summary.
+
+    ``background`` is the refresh that starts by itself when the dashboard
+    opens. While it runs, postings from the previous scan of the same catalog
+    stay published alongside the new ones, so the list the user is reading
+    never empties; the finished scan then replaces them with what it found.
+    """
 
     lookback_hours = clamp_lookback(lookback_hours)
     dataset = resolve_dataset(dataset)
@@ -187,6 +206,9 @@ def run_scan(
     wanted = wanted or list(ALL_CATEGORIES)
 
     companies = interleave_by_provider(load_companies(dataset))
+    region_cities = COMPANY_DATASETS.get(dataset, {}).get("region_cities")
+    if region_cities:
+        companies = [{**company, "region_cities": region_cities} for company in companies]
 
     status.start(
         lookback_hours=lookback_hours,
@@ -195,12 +217,17 @@ def run_scan(
         reset_cancel=not _preserve_cancel,
     )
 
-    use_analysis = USE_OLLAMA_ANALYSIS and analysis_mode != "fast"
-    status.update(analysis_mode=analysis_mode)
+    health.begin()
+    # Screening is rule-based only; "fast" is the one mode there is.
+    status.update(analysis_mode="fast", background=bool(background))
+    previous: list[dict] = []
+    if background:
+        stored = load_jobs()
+        if stored.get("dataset") == dataset and isinstance(stored.get("jobs"), list):
+            previous = [job for job in stored["jobs"] if isinstance(job, dict) and job.get("uid")]
     listed: list[dict] = []
     queue: Queue = Queue(maxsize=max(64, MAX_WORKERS * 4))
     listed_lock = threading.Lock()
-    cache = load_analysis_cache()
 
     def screen_queued() -> None:
         """
@@ -211,7 +238,6 @@ def run_scan(
         boards that come after it.
         """
 
-        analyzed = 0
         published_at = 0.0
 
         while True:
@@ -226,22 +252,7 @@ def run_scan(
                 continue
 
             if job.get("description"):
-                budget_left = (
-                    MAX_ANALYSIS_PER_SCAN <= 0
-                    or analyzed < MAX_ANALYSIS_PER_SCAN
-                )
-
-                if use_analysis and budget_left:
-                    try:
-                        job["analysis"] = get_job_analysis(job, cache)
-                    except Exception:
-                        # A model failure still leaves a JD-backed record.
-                        job["analysis"] = fallback_analysis(job)
-
-                    analyzed += 1
-                    status.bump("analyzed")
-                else:
-                    job["analysis"] = fallback_analysis(job)
+                job["analysis"] = fallback_analysis(job)
 
             # A US-only product cannot list an unresolved location.
             if not job_has_confirmed_us_location(job):
@@ -258,7 +269,11 @@ def run_scan(
             if now - published_at >= PUBLISH_EVERY_SECONDS:
                 published_at = now
                 with listed_lock:
-                    snapshot = sorted(listed, key=_age_key)
+                    fresh_uids = {item.get("uid") for item in listed}
+                    snapshot = sorted(
+                        listed + [item for item in previous if item["uid"] not in fresh_uids],
+                        key=_age_key,
+                    )
                 save_jobs(
                     snapshot,
                     lookback_hours=lookback_hours,
@@ -311,8 +326,6 @@ def run_scan(
                                 continue
                             seen.add(uid)
                             status.bump("jobs_found")
-                            if job.get("description"):
-                                status.bump("analyzed_total")
                             while not status.cancelled():
                                 if not screener.is_alive():
                                     raise RuntimeError("Job screening stopped unexpectedly")
@@ -341,12 +354,13 @@ def run_scan(
             raise RuntimeError(f"Job screening failed: {screening_errors[0]}") from screening_errors[0]
         if (dataset == "ibm" or dataset.startswith("ibm_")) and not status.cancelled() and status.snapshot().get("board_errors"):
             raise RuntimeError("IBM's complete board could not be verified. Retry the scan.")
-        save_analysis_cache(cache)
 
         with listed_lock:
             final = _confirmed(list(listed))
 
         save_jobs(final, lookback_hours=lookback_hours, dataset=dataset)
+        # A stopped scan still learned about the boards it reached.
+        health.commit(dataset)
 
         status.update(matches=len(final))
         cancelled = status.cancelled()
@@ -394,8 +408,7 @@ def _confirmed(
         job for job in matches if job.get("uid") not in queued
     ]
 
-    # A provider or model failure still gets a deterministic JD-backed
-    # manual-review record; successful LLM analyses remain untouched.
+    # Every posting with a description carries the rule-based review.
     for job in ready:
         if (
             job.get("description")

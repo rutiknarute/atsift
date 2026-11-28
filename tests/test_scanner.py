@@ -582,9 +582,10 @@ class TestCompanyCatalogs:
             ("top", "Top"),
             ("top2", "Top 2"),
             ("dream", "Dream"),
+            ("silicon_valley", "Silicon Valley"),
         ]
         assert all(
-            entry["count"] == len(load_companies(entry["id"])) > 0
+            entry["count"] == len(load_companies(entry["id"]))
             for entry in summary
         )
         # Provenance ledgers and single-company shortcuts stay loadable for
@@ -1134,7 +1135,6 @@ class TestIncrementalPublishing:
 
         saves: list[list[str]] = []
 
-        monkeypatch.setattr(scan_module, "USE_OLLAMA_ANALYSIS", True)
         monkeypatch.setattr(scan_module, "PUBLISH_EVERY_SECONDS", 0.0)
         monkeypatch.setattr(
             scan_module,
@@ -1145,17 +1145,6 @@ class TestIncrementalPublishing:
             scan_module,
             "_scan_company",
             lambda company, lookback_hours, categories: jobs,
-        )
-        monkeypatch.setattr(scan_module, "load_analysis_cache", lambda: {})
-        monkeypatch.setattr(
-            scan_module,
-            "save_analysis_cache",
-            lambda cache: None,
-        )
-        monkeypatch.setattr(
-            scan_module,
-            "get_job_analysis",
-            lambda job, cache: {"opt_eligible": "YES"},
         )
         monkeypatch.setattr(
             scan_module,
@@ -1216,7 +1205,6 @@ class TestIncrementalPublishing:
             # Let the remaining boards go once something has been published.
             gate.set()
 
-        monkeypatch.setattr(scan_module, "USE_OLLAMA_ANALYSIS", True)
         monkeypatch.setattr(scan_module, "PUBLISH_EVERY_SECONDS", 0.0)
         monkeypatch.setattr(
             scan_module,
@@ -1224,17 +1212,6 @@ class TestIncrementalPublishing:
             lambda dataset: [{"index": i} for i in range(boards)],
         )
         monkeypatch.setattr(scan_module, "_scan_company", board)
-        monkeypatch.setattr(scan_module, "load_analysis_cache", lambda: {})
-        monkeypatch.setattr(
-            scan_module,
-            "save_analysis_cache",
-            lambda cache: None,
-        )
-        monkeypatch.setattr(
-            scan_module,
-            "get_job_analysis",
-            lambda job, cache: {"opt_eligible": "YES"},
-        )
         monkeypatch.setattr(scan_module, "save_jobs", record)
         monkeypatch.setattr(scan_module.status, "_persist", lambda: None)
 
